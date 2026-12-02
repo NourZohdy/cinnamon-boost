@@ -492,7 +492,132 @@ function liveHtx(win) {
   return isAliveNode(htx) ? htx : null;
 }
 
-const helpers = { isAliveNode, liveHtx, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
+// Parallel HTTP Range media downloader (falls back to single-stream 200 OK).
+// Splits large media into parallel Range chunks so high-RTT HTTP/1.1 links scale 2-4x
+// and transient stalls only retry the affected chunk.
+async function parallelFetchMedia(fetchFn, url, {
+  signal,
+  stallMs = 45000,
+  concurrency = 4,
+  chunkSize = 1048576,
+  maxRetries = 2,
+  onProgress,
+} = {}) {
+  const fetchWithStall = async (targetUrl, opts = {}) => {
+    const stall = new AbortController();
+    let timer = setTimeout(() => stall.abort(), stallMs);
+    const rearm = () => { clearTimeout(timer); timer = setTimeout(() => stall.abort(), stallMs); };
+    const combined = signal ? AbortSignal.any([signal, stall.signal]) : stall.signal;
+    try {
+      const res = await fetchFn(targetUrl, { ...opts, signal: combined });
+      return { res, rearm, clear: () => clearTimeout(timer) };
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
+    }
+  };
+
+  const first = await fetchWithStall(url, { headers: { Range: `bytes=0-${chunkSize - 1}` } });
+  let firstBuf = null;
+  let total = 0;
+  let type = 'video/mp4';
+  let firstEnd = -1;
+  let isRange = false;
+
+  try {
+    const { res, clear } = first;
+    const contentType = res.headers.get('Content-Type');
+    if (!isMediaType(contentType)) throw new Error('Not a media file: ' + contentType);
+    type = contentType || type;
+
+    if (res.status === 206) {
+      const m = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(res.headers.get('Content-Range') || '');
+      if (m) {
+        isRange = true;
+        firstEnd = Number(m[2]);
+        total = Number(m[3]);
+        firstBuf = await res.arrayBuffer();
+        clear();
+        if (signal?.aborted) return null;
+        onProgress?.(firstBuf.byteLength, total);
+        if (firstEnd + 1 >= total) return new Blob([firstBuf], { type });
+      }
+    }
+
+    if (!isRange) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const len = +res.headers.get('Content-Length') || 0;
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const parts = [];
+        let loaded = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (signal?.aborted) { clear(); return null; }
+          if (done) { clear(); break; }
+          if (!value?.length) continue;
+          first.rearm();
+          parts.push(value);
+          loaded += value.length;
+          onProgress?.(loaded, len);
+        }
+        return new Blob(parts, { type });
+      }
+      const ab = await res.arrayBuffer();
+      clear();
+      if (signal?.aborted) return null;
+      onProgress?.(ab.byteLength, len || ab.byteLength);
+      return new Blob([ab], { type });
+    }
+  } catch (err) {
+    first.clear();
+    throw err;
+  }
+
+  const ranges = [];
+  for (let start = firstEnd + 1, idx = 1; start < total; start += chunkSize, idx++) {
+    ranges.push({ idx, start, end: Math.min(start + chunkSize - 1, total - 1) });
+  }
+  const parts = new Array(ranges.length + 1);
+  parts[0] = firstBuf;
+  let loaded = firstBuf.byteLength;
+  let cursor = 0;
+
+  const fetchChunk = async item => {
+    for (let attempt = 0; ; attempt++) {
+      if (signal?.aborted) return;
+      let chunk;
+      try {
+        chunk = await fetchWithStall(url, { headers: { Range: `bytes=${item.start}-${item.end}` } });
+        const { res, clear } = chunk;
+        if (res.status !== 206 && !res.ok) throw new Error('HTTP ' + res.status);
+        const ab = await res.arrayBuffer();
+        clear();
+        if (signal?.aborted) return;
+        parts[item.idx] = ab;
+        loaded += ab.byteLength;
+        onProgress?.(loaded, total);
+        return;
+      } catch (err) {
+        chunk?.clear();
+        if (signal?.aborted) return;
+        if (attempt >= maxRetries) throw err;
+      }
+    }
+  };
+
+  const workers = Array.from({ length: Math.min(concurrency, ranges.length) }, async () => {
+    while (cursor < ranges.length && !signal?.aborted) {
+      const item = ranges[cursor++];
+      await fetchChunk(item);
+    }
+  });
+  await Promise.all(workers);
+  if (signal?.aborted) return null;
+  return new Blob(parts, { type });
+}
+
+const helpers = { isAliveNode, liveHtx, parallelFetchMedia, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
 if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 else Object.assign(window.CinnamonBoost ||= {}, { helpers: { ...helpers, svg, ICON, PAGER_CACHE_ICONS, CACHE_NAME, CACHE_MAX_FILES, isEditingField, pagerTime, processedSegmentResult, pageTime }, features: {} });
 })();

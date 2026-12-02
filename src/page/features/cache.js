@@ -170,6 +170,9 @@
       const key = taskMediaKey();
       const blobUrl = localFileFor(key);
       if (blobUrl && preferLocalMedia(target, blobUrl, key, window.location.href)) useStored(key, blobUrl);
+      else if (key && !blobUrl && mediaKey(target.currentSrc || target.src, window.location.href) === key && target.preload !== 'metadata') {
+        target.preload = 'metadata';
+      }
     }, true);
     const applyLocalMedia = (key, audio) => {
       const blobUrl = localFileFor(key);

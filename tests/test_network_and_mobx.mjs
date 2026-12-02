@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { buildFileList } from '../scripts/package.mjs';
 
 const require = createRequire(import.meta.url);
-const { isAliveNode, liveHtx } = require('../src/page/helpers.js');
+const { isAliveNode, liveHtx, parallelFetchMedia } = require('../src/page/helpers.js');
 
 // 1. MobX State Tree liveness guards
 assert.equal(isAliveNode(null), false);
@@ -103,3 +103,80 @@ assert.ok(packagedFiles.includes('src/rules.json'));
 assert.ok(packagedFiles.includes('src/page/features/network.js'));
 
 console.log('MobX liveness, network optimizer, and DNR rules tests passed');
+
+// 4. parallelFetchMedia: 206 parallel Range stitching + transient retry
+{
+  const totalBytes = 350000;
+  const src = new Uint8Array(totalBytes);
+  for (let i = 0; i < totalBytes; i++) src[i] = (i * 31) & 0xff;
+  let failedOnce = false;
+  let rangeCalls = 0;
+  const progressEvents = [];
+  const mockFetch = async (_url, opts) => {
+    const range = opts?.headers?.Range;
+    const m = /^bytes=(\d+)-(\d+)$/.exec(range || '');
+    assert.ok(m, 'Expected Range header');
+    rangeCalls++;
+    const start = Number(m[1]);
+    const end = Math.min(Number(m[2]), totalBytes - 1);
+    if (start > 0 && !failedOnce) {
+      failedOnce = true;
+      throw new Error('simulated transient chunk failure');
+    }
+    const slice = src.slice(start, end + 1);
+    return new Response(slice, {
+      status: 206,
+      headers: {
+        'Content-Type': 'video/mp4',
+        'Content-Range': `bytes ${start}-${end}/${totalBytes}`,
+      },
+    });
+  };
+  const blob = await parallelFetchMedia(mockFetch, 'https://annotation.dlnlp.ai/cinnamon/data/local-files/?d=a.mp4', {
+    concurrency: 3,
+    chunkSize: 100000,
+    maxRetries: 2,
+    onProgress: (loaded, total) => progressEvents.push([loaded, total]),
+  });
+  assert.ok(blob instanceof Blob);
+  assert.equal(blob.size, totalBytes);
+  assert.ok(rangeCalls >= 5, 'Expected initial chunk + parallel chunks + 1 retry');
+  assert.ok(progressEvents.length >= 4);
+  const out = new Uint8Array(await blob.arrayBuffer());
+  assert.deepEqual(out, src);
+}
+
+// 5. parallelFetchMedia: 200 OK non-Range fallback
+{
+  const payload = new Uint8Array([1, 2, 3, 4, 5, 6]);
+  const blob = await parallelFetchMedia(
+    async () => new Response(payload, { status: 200, headers: { 'Content-Type': 'video/mp4', 'Content-Length': '6' } }),
+    'https://annotation.dlnlp.ai/cinnamon/data/local-files/?d=b.mp4',
+    { chunkSize: 1024 }
+  );
+  assert.equal(blob.size, 6);
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), payload);
+}
+
+// 6. parallelFetchMedia: AbortSignal returns null cleanly
+{
+  const controller = new AbortController();
+  controller.abort();
+  const res = await parallelFetchMedia(
+    async () => new Response(new Uint8Array([1, 2]), { status: 200, headers: { 'Content-Type': 'video/mp4' } }),
+    'https://annotation.dlnlp.ai/cinnamon/data/local-files/?d=c.mp4',
+    { signal: controller.signal }
+  );
+  assert.equal(res, null);
+}
+
+// 7. parallelFetchMedia: rejects non-media response
+await assert.rejects(
+  () => parallelFetchMedia(
+    async () => new Response('<html>login</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    'https://annotation.dlnlp.ai/cinnamon/data/local-files/?d=d.mp4'
+  ),
+  /Not a media file/
+);
+
+console.log('parallelFetchMedia tests passed');
