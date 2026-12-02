@@ -23,6 +23,7 @@ export function buildFileList(directory, manifest) {
     ...Object.values(manifest.icons ?? {}),
     ...(typeof action?.default_icon === 'string' ? [action.default_icon] : Object.values(action?.default_icon ?? {})),
     ...(manifest.content_scripts ?? []).flatMap(script => [...(script.js ?? []), ...(script.css ?? [])]),
+    ...(manifest.declarative_net_request?.rule_resources ?? []).map(r => r.path),
   ]);
   files.delete(undefined);
   if (action?.default_popup) {

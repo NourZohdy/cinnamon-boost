@@ -11,8 +11,23 @@
                   "128":  "icons/icon128.png"
               },
     "permissions":  [
-                        "storage"
+                        "storage",
+                        "declarativeNetRequest"
                     ],
+    "host_permissions":  [
+                             "https://annotation.dlnlp.ai/*",
+                             "https://o227124.ingest.sentry.io/*",
+                             "https://browser.sentry-cdn.com/*"
+                         ],
+    "declarative_net_request":  {
+                                    "rule_resources":  [
+                                                           {
+                                                               "id":  "perf_rules",
+                                                               "enabled":  true,
+                                                               "path":  "src/rules.json"
+                                                           }
+                                                       ]
+                                },
     "action":  {
                    "default_popup":  "src/popup/popup.html",
                    "default_title":  "Cinnamon Boost: settings",
@@ -35,6 +50,7 @@
                                            "src/shared/update.js",
                                            "src/page/helpers.js",
                                            "src/page/runtime.js",
+                                           "src/page/features/network.js",
                                            "src/page/features/cache.js",
                                            "src/page/features/preload.js",
                                            "src/page/features/toolbar.js",

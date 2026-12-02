@@ -481,7 +481,18 @@ function pageTime(sec) {
   return `${String(Math.floor(n / 6000)).padStart(2, '0')}:${String(Math.floor(n / 100) % 60).padStart(2, '0')}.${String(n % 100).padStart(2, '0')}`;
 }
 
-const helpers = { segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
+function isAliveNode(node) {
+  if (!node || typeof node !== 'object') return false;
+  const tn = node.$treenode;
+  if (tn && typeof tn.isAlive === 'boolean') return tn.isAlive;
+  return true;
+}
+function liveHtx(win) {
+  const htx = win?.Htx;
+  return isAliveNode(htx) ? htx : null;
+}
+
+const helpers = { isAliveNode, liveHtx, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
 if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 else Object.assign(window.CinnamonBoost ||= {}, { helpers: { ...helpers, svg, ICON, PAGER_CACHE_ICONS, CACHE_NAME, CACHE_MAX_FILES, isEditingField, pagerTime, processedSegmentResult, pageTime }, features: {} });
 })();

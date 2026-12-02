@@ -4,6 +4,7 @@ if (typeof module !== 'undefined' && module.exports) {
 } else {
   (() => {
     const ctx = window.CinnamonBoost.ctx = window.CinnamonBoost.createContext();
+    if (window.CinnamonBoost.features.network) ctx.network = window.CinnamonBoost.features.network.start(ctx);
     if (ctx.mode === 'off') return;
     const { document } = ctx;
     if (ctx.settings.cache) ctx.cache = window.CinnamonBoost.features.cache.start(ctx);

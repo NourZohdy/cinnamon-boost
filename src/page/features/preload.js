@@ -6,7 +6,7 @@
     let orderedTasks = [], taskListScope;
     // ponytail: preload three tasks ahead sequentially; six files fit the current task, three ahead and two behind.
     let preloadJob = null;
-    const PRELOAD_STALL_MS = 25000;          // ponytail: no data for 25 s = stalled; the knob if the server is slower
+    const PRELOAD_STALL_MS = 45000;          // ponytail: no data for 45 s = stalled; raised for slow HTTP/1.1 links
     const isRelevantPreload = transfer => {
       const current = currentTaskId();
       return current == null || current === transfer.from || current === transfer.to;

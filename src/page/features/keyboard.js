@@ -86,7 +86,7 @@
       }
       if (shortcut !== 'yes' && shortcut !== 'no') return;
       const answer=shortcut==='yes' ? 'Yes' : 'No';
-      const ann=window.Htx?.annotationStore?.selected;
+      const ann=ctx.selectedAnnotation();
       const selected=[...(ann?.regionStore?.regions || [])].some(r=>r.type==='audioregion' && r.selected);
       const tag=ann?.names?.get?.('segment_has_code_switch');
       if (!selected || !tag) return;
@@ -118,7 +118,7 @@
       }
       if (e.key!=='Control') return;
       const armed=controlArmed; controlArmed=false;
-      const ann=window.Htx?.annotationStore?.selected;
+      const ann=ctx.selectedAnnotation();
       if (!armed || ![...(ann?.regionStore?.regions || [])].some(r=>r.type==='audioregion' && r.selected)) return;
       const box=document.querySelector('[data-so="trans"] textarea');
       if (box) { box.focus({preventScroll:true}); box.setSelectionRange(box.value.length,box.value.length); }

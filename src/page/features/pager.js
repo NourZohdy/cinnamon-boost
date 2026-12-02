@@ -46,7 +46,7 @@
     // a second press within a few seconds; the pager or toolbar says so.
     // canUndo matches Update after undoing back to the start, when hasChanges is still true.
     const unsavedWork=()=>[...document.querySelectorAll('[data-so="trans"] textarea')].some(box=>box.value.trim()) ||
-      !!window.Htx?.annotationStore?.selected?.history?.canUndo;
+      !!ctx.selectedAnnotation()?.history?.canUndo;
     const go=(taskId, saved = false)=>{
       clearTimeout(leaveTimer);
       if (!saved && unsavedWork() && !(leaveWarning() && leaveArmed.taskId===taskId)) {
@@ -61,7 +61,7 @@
       try { window.DM?.setTask?.({taskID:taskId}); } catch (_) {}
     };
     function submitAction() {
-      const ls = window.Htx;
+      const ls = ctx.htx();
       // ponytail: no Htx.hydrated check; this LS build leaves it false on loaded tasks.
       if (ls?.isLoading || isSaving()) return;
       const buttons = {};
@@ -143,7 +143,7 @@
       }
     }
     const saving = new Map();
-    const isSaving = () => window.Htx?.isSubmitting || saving.has(currentTaskId());
+    const isSaving = () => ctx.htx()?.isSubmitting || saving.has(currentTaskId());
     window.addEventListener('click', e => {
       const button = e.target.closest?.('button');
       if (!saveButtonKind(button)) return;
@@ -161,7 +161,7 @@
       wrapSaveEvents();
     }, true);
     function wrapSaveEvents() {
-      const events = window.Htx?.events;
+      const events = ctx.htx()?.events;
       if (typeof events?.invoke !== 'function' || observedEvents.has(events)) return;
       const invoke = events.invoke;
       events.invoke = function (name, ls, ...args) {
@@ -248,8 +248,14 @@
       let entry = pagerDetails.get(taskId);
       const now = performance.now();
       // Give Label Studio the connections first on task switches, then check one tile per request.
-      const stale = entry?.stamp !== stamp || now - entry.fetchedAt >= 60000;
-      if (stale && !pagerDetailPending && !document.hidden && window.Htx && !window.Htx.isLoading && now - pagerTaskSince >= 3000) {
+      // Only fetch individual task detail when the list summary doesn't already know its state.
+      // Fetching all 6 neighboring tasks one-by-one starves HTTP/1.1 connections on slow links.
+      const needsDetail = summary.state === 'unknown' || summary.counts == null;
+      const htx = ctx.htx();
+      const stale = needsDetail && (entry?.stamp !== stamp || now - entry.fetchedAt >= 60000);
+      const taskKey = ctx.cache?.taskMediaKey();
+      const mediaReady = !taskKey || !!ctx.cache.localFileFor(taskKey) || now - pagerTaskSince >= 10000;
+      if (stale && !pagerDetailPending && !document.hidden && htx && !htx.isLoading && mediaReady && now - pagerTaskSince >= 3000) {
         pagerDetailPending = true;
         entry = { stamp, fetchedAt: now, summary: entry?.summary };
         pagerDetails.set(taskId, entry);
@@ -290,7 +296,8 @@
       const item=taskId=>{
         const task = byId.get(taskId) || tasksById.get(taskId);
         const current = taskId === id;
-        const video = task?.data?.video || tasksById.get(taskId)?.data?.video || (current ? window.Htx?.task?.dataObj?.video : null);
+        const liveTask = current ? ctx.htx()?.task : null;
+        const video = task?.data?.video || tasksById.get(taskId)?.data?.video || (liveTask?.dataObj?.video ?? null);
         const key=mediaKey(video,window.location.href);
         if (key && ctx.cache?.has(key)) readDuration(key);
         const annotation = { ...pagerTaskAnnotation(taskId, task) };
@@ -301,7 +308,7 @@
           };
           if (ctx.segments.rows().length && ['todo', 'unknown', 'checking'].includes(annotation.state)) annotation.state = 'working';
         }
-        const live = current && window.Htx?.annotationStore?.selected;
+        const live = current && ctx.selectedAnnotation();
         if (live?.pk && live.history?.hasChanges === false && annotation.state !== 'draft') {
           annotation.state = 'submitted';
           annotation.submitted = true;

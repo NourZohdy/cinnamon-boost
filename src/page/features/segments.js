@@ -15,14 +15,14 @@
       stopPlayAll(false);
       if (!row.r.selected) {
         const button=pageButtons[i];
-        if (button?.textContent?.includes(pageTime(row.r.start))) button.click(); else window.Htx?.annotationStore?.selected?.selectArea?.(row.r);
+        if (button?.textContent?.includes(pageTime(row.r.start))) button.click(); else ctx.selectedAnnotation()?.selectArea?.(row.r);
       }
       const { ws }=editing(); if (!ws) return;
       if (ws.playing) ws.pause();
       ws.play(row.r.start,row.r.end);
     }
     function syncSegments(root, audio, pagesegs) {
-      const ann=window.Htx?.annotationStore?.selected;
+      const ann=ctx.selectedAnnotation();
       if (ann!==segmentAnnotation) { segmentTexts.clear(); segmentAnnotation=ann; segmentKey=''; shownSelectedId=null; }
       const regions=[...(ann?.regionStore?.regions || [])].filter(r=>r.type==='audioregion').sort((a,b)=>a.start-b.start);
       pageButtons=pagesegs ? [...pagesegs.querySelectorAll('button')] : [];
@@ -85,7 +85,7 @@
         if (open != null && ctx.settings.segmentKeys) {
           const started=performance.now(), selectedAnnotation=ann;
           const focusTrans=()=>{
-            if (window.Htx?.annotationStore?.selected!==selectedAnnotation || shownSelectedId!==open ||
+            if (ctx.selectedAnnotation()!==selectedAnnotation || shownSelectedId!==open ||
                 !document.body.classList.contains('so-compact') ||
                 ![...(selectedAnnotation?.regionStore?.regions || [])].some(r=>r.id===open && r.selected)) return;
             const form=document.querySelector('[data-so="form"]'), active=document.activeElement;

@@ -126,7 +126,7 @@
           if (note.parentElement!==root) root.appendChild(note);
           if (note2.parentElement!==root) root.appendChild(note2);
           const trans=[...tags].find(([,tag])=>tag==='trans')?.[0];
-          const message=noteReason({selected:(window.Htx?.annotationStore?.selected?.regionStore?.selection?.size || 0) > 0,videoSkipped:!!skipall?.querySelector('input:checked'),segSkipped:!!([...tags].find(([,tag])=>tag==='skip')?.[0]?.querySelector('input:checked')),transVisible:!!trans && trans.getClientRects().length>0});
+          const message=noteReason({selected:(ctx.selectedAnnotation()?.regionStore?.selection?.size || 0) > 0,videoSkipped:!!skipall?.querySelector('input:checked'),segSkipped:!!([...tags].find(([,tag])=>tag==='skip')?.[0]?.querySelector('input:checked')),transVisible:!!trans && trans.getClientRects().length>0});
           if (note.textContent!==message) note.textContent=message; note.hidden=!message;
           const side=sideNote(message); if (note2.textContent!==side) note2.textContent=side; note2.hidden=!side;
         } else { note.remove(); note2.remove(); for (const pair of infos.values()) { pair.button.remove(); pair.pop.remove(); } }
@@ -143,7 +143,7 @@
       ctx.pager?.sync(compact);
       // LS fits the picture to its box only once, at load. When our layout changes the box, refit -
       // but leave a zoom the user chose (picture bigger than the old fit) alone.
-      const player=window.Htx?.annotationStore?.selected?.names?.get?.('video')?.ref?.current;
+      const player=ctx.selectedAnnotation()?.names?.get?.('video')?.ref?.current;
       const fit=player?.videoDimensions?.ratio;
       if (fit && typeof player.setZoom === 'function') {
         if (player.zoom < fit - 1e-3 || (lastFit && Math.abs(player.zoom - lastFit) < 1e-3 && Math.abs(fit - lastFit) > 1e-3)) { player.setZoom(fit); player.setPan?.(0, 0); }
