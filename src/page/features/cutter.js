@@ -1,5 +1,14 @@
 (() => {
-  const { cutActionForEvent, isEditingField, shortTime, svg, waveformOverlayBox } = window.CinnamonBoost.helpers;
+  const {
+    cutActionForEvent,
+    isEditingField,
+    shortTime,
+    svg,
+    waveformOverlayBox,
+    parseTimestamp,
+    formatTimestamp,
+    updateAudioRegionBounds,
+  } = window.CinnamonBoost.helpers;
   window.CinnamonBoost.features.cutter = {
     start(ctx) {
       const { window, document, editing, currentTaskId } = ctx;
@@ -161,6 +170,216 @@
         syncOverlay(ws);
       };
 
+      const selectedAudioRegion = ann => {
+        const list = ann?.regionStore?.regions;
+        if (!list) return null;
+        for (const r of list) {
+          if (r && r.type === 'audioregion' && r.selected) return r;
+        }
+        return null;
+      };
+
+      const editBar = document.createElement('div');
+      editBar.className = 'so-edit-bar';
+      editBar.hidden = true;
+      editBar.setAttribute('role', 'region');
+      editBar.setAttribute('aria-label', 'Selected segment precision editor');
+
+      const makeBtn = (label, title, cls, onClick) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls ? `so-eb-btn ${cls}` : 'so-eb-btn';
+        b.textContent = label;
+        b.title = title;
+        b.addEventListener('click', onClick);
+        return b;
+      };
+
+      const makeInput = (ariaLabel, title) => {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'so-eb-in';
+        inp.setAttribute('aria-label', ariaLabel);
+        inp.title = title;
+        return inp;
+      };
+
+      const startIn = makeInput('Segment start time', 'Edit start time (MM:SS.xx) and press Enter');
+      const endIn = makeInput('Segment end time', 'Edit end time (MM:SS.xx) and press Enter');
+      const durEl = document.createElement('span');
+      durEl.className = 'so-eb-dur';
+      durEl.title = 'Selected segment duration';
+
+      const applyBounds = (nextStart, nextEnd, lockSide) => {
+        const { ann, ws } = editing();
+        const reg = selectedAudioRegion(ann);
+        if (!reg) return false;
+        const dur = Number.isFinite(ws?.duration) && ws.duration > 0 ? ws.duration : Infinity;
+        let s = nextStart;
+        let e = nextEnd;
+        if (lockSide === 'start') s = Math.max(0, Math.min(s, reg.end - 0.05));
+        if (lockSide === 'end') e = Math.max(reg.start + 0.05, e);
+        const res = updateAudioRegionBounds(reg, s, e, dur);
+        if (!res) return false;
+        syncEditBar();
+        return true;
+      };
+
+      const wireTimeInput = (inp, isStart) => {
+        const commit = () => {
+          const { ann } = editing();
+          const reg = selectedAudioRegion(ann);
+          if (!reg) return;
+          const parsed = parseTimestamp(inp.value);
+          if (parsed == null) {
+            inp.value = formatTimestamp(isStart ? reg.start : reg.end);
+            return;
+          }
+          if (isStart) applyBounds(parsed, reg.end, 'start');
+          else applyBounds(reg.start, parsed, 'end');
+        };
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+            inp.blur();
+          } else if (e.key === 'Escape') {
+            const { ann } = editing();
+            const reg = selectedAudioRegion(ann);
+            if (reg) inp.value = formatTimestamp(isStart ? reg.start : reg.end);
+            inp.blur();
+          }
+        });
+        inp.addEventListener('change', commit);
+      };
+      wireTimeInput(startIn, true);
+      wireTimeInput(endIn, false);
+
+      const nudge = (isStart, delta) => {
+        const { ann } = editing();
+        const reg = selectedAudioRegion(ann);
+        if (!reg) return;
+        if (isStart) applyBounds(reg.start + delta, reg.end, 'start');
+        else applyBounds(reg.start, reg.end + delta, 'end');
+      };
+
+      const snapToPlayhead = isStart => {
+        const { ann, ws } = editing();
+        const reg = selectedAudioRegion(ann);
+        const now = ws?.currentTime;
+        if (!reg || !Number.isFinite(now)) return;
+        if (isStart) {
+          if (now >= reg.end - 0.05) {
+            showToast('⚠ Playhead must be before segment end', 'warn');
+            return;
+          }
+          if (applyBounds(now, reg.end, 'start')) {
+            showToast(`↦ Start set to ${formatTimestamp(now)}`, 'info');
+          }
+        } else {
+          if (now <= reg.start + 0.05) {
+            showToast('⚠ Playhead must be after segment start', 'warn');
+            return;
+          }
+          if (applyBounds(reg.start, now, 'end')) {
+            showToast(`↤ End set to ${formatTimestamp(now)}`, 'info');
+          }
+        }
+      };
+
+      const buildBoundGroup = (titleText, inp, isStart) => {
+        const grp = document.createElement('div');
+        grp.className = 'so-eb-grp';
+        const lbl = document.createElement('span');
+        lbl.className = 'so-eb-lbl';
+        lbl.textContent = titleText;
+        grp.append(
+          lbl,
+          makeBtn('-0.1', `Shift ${titleText.toLowerCase()} -0.10s`, '', () => nudge(isStart, -0.1)),
+          makeBtn('-.05', `Shift ${titleText.toLowerCase()} -0.05s`, '', () => nudge(isStart, -0.05)),
+          inp,
+          makeBtn('+.05', `Shift ${titleText.toLowerCase()} +0.05s`, '', () => nudge(isStart, 0.05)),
+          makeBtn('+0.1', `Shift ${titleText.toLowerCase()} +0.10s`, '', () => nudge(isStart, 0.1)),
+          makeBtn(
+            isStart ? '↦ Now' : '↤ Now',
+            `Snap ${titleText.toLowerCase()} to playhead`,
+            'so-eb-snap',
+            () => snapToPlayhead(isStart),
+          ),
+        );
+        return grp;
+      };
+
+      const actionsGrp = document.createElement('div');
+      actionsGrp.className = 'so-eb-grp so-eb-actions';
+      actionsGrp.append(
+        makeBtn('▶ Play', 'Play selected segment', 'so-eb-play', () => {
+          const { ann, ws } = editing();
+          const reg = selectedAudioRegion(ann);
+          if (!reg || !ws) return;
+          if (typeof reg._ws_region?.play === 'function') reg._ws_region.play();
+          else if (typeof ws.play === 'function') ws.play(reg.start, reg.end);
+        }),
+        makeBtn('▶ Last 1s', 'Play the last 1 second of selected segment', '', () => {
+          const { ann, ws } = editing();
+          const reg = selectedAudioRegion(ann);
+          if (!reg || !ws || typeof ws.play !== 'function') return;
+          ws.play(Math.max(reg.start, reg.end - 1), reg.end);
+        }),
+        makeBtn('✂ Split here', 'Split selected segment at the playhead', 'so-eb-split', () => {
+          const { ann, ws } = editing();
+          const reg = selectedAudioRegion(ann);
+          if (!reg || !ws) return;
+          const now = ws.currentTime;
+          if (!Number.isFinite(now) || now <= reg.start + 0.05 || now >= reg.end - 0.05) {
+            showToast('⚠ Move playhead inside the selected segment to split', 'warn');
+            return;
+          }
+          const origEnd = reg.end;
+          const dur = Number.isFinite(ws.duration) && ws.duration > 0 ? ws.duration : Infinity;
+          updateAudioRegionBounds(reg, reg.start, now, dur);
+          createSegment(now, origEnd);
+          showToast(`✂ Split segment at ${formatTimestamp(now)}`, 'accent');
+          syncEditBar();
+        }),
+        makeBtn('Delete', 'Delete selected segment', 'so-eb-del', () => {
+          const { ann } = editing();
+          const reg = selectedAudioRegion(ann);
+          if (!reg) return;
+          if (typeof reg.deleteRegion === 'function') reg.deleteRegion();
+          else ann.regionStore?.deleteRegion?.(reg);
+          showToast('🗑 Segment deleted', 'info');
+          syncEditBar();
+        }),
+      );
+
+      editBar.append(
+        buildBoundGroup('Start', startIn, true),
+        durEl,
+        buildBoundGroup('End', endIn, false),
+        actionsGrp,
+      );
+
+      const syncEditBar = () => {
+        const { ann, ws } = editing();
+        const reg = ws ? selectedAudioRegion(ann) : null;
+        if (!reg) {
+          editBar.hidden = true;
+          return;
+        }
+        editBar.hidden = false;
+        if (document.activeElement !== startIn) {
+          const nextS = formatTimestamp(reg.start);
+          if (startIn.value !== nextS) startIn.value = nextS;
+        }
+        if (document.activeElement !== endIn) {
+          const nextE = formatTimestamp(reg.end);
+          if (endIn.value !== nextE) endIn.value = nextE;
+        }
+        const durText = `${Math.max(0, reg.end - reg.start).toFixed(2)}s`;
+        if (durEl.textContent !== durText) durEl.textContent = durText;
+      };
+
       const sync = () => {
         const taskId = currentTaskId();
         if (taskId !== lastTaskId) {
@@ -189,6 +408,7 @@
           badge.hidden = true;
           overlay.hidden = true;
         }
+        syncEditBar();
       };
 
       const createSegment = (start, end) => {
@@ -298,11 +518,14 @@
 
       if (ctx.toolbar?.bar) {
         ctx.toolbar.bar.append(inBtn, outBtn, cutBtn, cancelBtn, badge, helpBtn);
+        if (ctx.toolbar.bar.parentElement) {
+          ctx.toolbar.bar.parentElement.insertBefore(editBar, ctx.toolbar.bar.nextSibling);
+        }
       }
       sync();
       ctx.scheduler.onTick(7, sync);
       ctx.scheduler.onFrame(4, syncLive);
-      return { handleAction, sync, syncLive, get markIn() { return markIn; }, toast, helpPop, overlay };
+      return { handleAction, sync, syncLive, get markIn() { return markIn; }, toast, helpPop, overlay, editBar };
     },
   };
 })();

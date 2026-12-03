@@ -897,3 +897,101 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 .so-filter-hidden {
   display: none !important;
 }
+.so-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: var(--so-r-card);
+  background: var(--so-surface);
+  color: var(--so-ink);
+  border: 1px solid var(--so-line);
+  box-shadow: var(--so-shadow);
+  font-size: var(--so-fs-chip);
+}
+.so-edit-bar[hidden] {
+  display: none;
+}
+.so-eb-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.so-eb-lbl {
+  color: var(--so-muted);
+  font-size: var(--so-fs-small);
+  font-weight: 600;
+  margin-right: 2px;
+}
+.so-eb-in {
+  width: 78px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--so-r-control);
+  border: 1px solid var(--so-line-strong);
+  background: var(--so-subtle);
+  color: var(--so-ink);
+  font-size: var(--so-fs-chip);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.so-eb-in:focus {
+  outline: 2px solid var(--so-focus);
+  outline-offset: 1px;
+}
+.so-eb-btn {
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--so-r-control);
+  border: 1px solid var(--so-line);
+  background: var(--so-subtle);
+  color: var(--so-ink-2);
+  font-size: var(--so-fs-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.so-eb-btn:hover {
+  background: var(--so-subtle-2);
+  color: var(--so-ink);
+}
+.so-eb-snap, .so-eb-play {
+  border-color: var(--so-accent-line);
+  color: var(--so-accent);
+}
+.so-eb-snap:hover, .so-eb-play:hover {
+  background: var(--so-accent-soft);
+}
+.so-eb-split {
+  border-color: var(--so-danger-line);
+  color: var(--so-danger);
+}
+.so-eb-split:hover {
+  background: var(--so-danger-soft);
+}
+.so-eb-del {
+  border-color: var(--so-danger-line);
+  color: var(--so-danger);
+}
+.so-eb-del:hover {
+  background: var(--so-danger);
+  color: var(--so-on-tone);
+}
+.so-eb-dur {
+  padding: 2px 8px;
+  border-radius: var(--so-r-chip);
+  background: var(--so-accent-soft);
+  color: var(--so-accent);
+  border: 1px solid var(--so-accent-line);
+  font-size: var(--so-fs-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.so-eb-actions {
+  margin-left: auto;
+  gap: 4px;
+}

@@ -5,7 +5,14 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const require = createRequire(import.meta.url);
-const { cutActionForEvent, matchesTaskFilter, waveformOverlayBox } = require('../src/page/helpers.js');
+const {
+  cutActionForEvent,
+  matchesTaskFilter,
+  waveformOverlayBox,
+  parseTimestamp,
+  formatTimestamp,
+  updateAudioRegionBounds,
+} = require('../src/page/helpers.js');
 
 // 1. cutActionForEvent: Intuitive I / O / C / Esc + [ / ] aliases (English + Arabic layouts via physical event.code)
 assert.equal(cutActionForEvent({ code: 'KeyI', key: 'i' }, false), 'in');
@@ -75,7 +82,16 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
   window.document.body.appendChild(bar);
 
   window.CinnamonBoost = {
-    helpers: { cutActionForEvent, waveformOverlayBox, isEditingField: () => false, shortTime: s => s.toFixed(1), svg: d => `<svg>${d}</svg>` },
+    helpers: {
+      cutActionForEvent,
+      waveformOverlayBox,
+      parseTimestamp,
+      formatTimestamp,
+      updateAudioRegionBounds,
+      isEditingField: () => false,
+      shortTime: s => s.toFixed(1),
+      svg: d => `<svg>${d}</svg>`,
+    },
     features: {},
   };
   const tickCallbacks = [];
@@ -168,7 +184,85 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
   tickCallbacks[0]();
   assert.equal(api.markIn, null);
 
+  // Precision edit bar: hidden when no audioregion is selected
+  assert.equal(api.editBar.hidden, true);
+  let wsUpdated = null;
+  let updateEndCalled = 0;
+  let deletedCount = 0;
+  const selReg = {
+    type: 'audioregion',
+    selected: true,
+    start: 10.0,
+    end: 15.0,
+    _ws_region: {
+      updatePosition(s, e) { wsUpdated = [s, e]; },
+      render() {},
+    },
+    updatePosition(s, e) { this.start = s; this.end = e; },
+    onUpdateEnd() { updateEndCalled++; },
+    deleteRegion() { deletedCount++; this.selected = false; },
+  };
+  ann.regionStore = { regions: [selReg] };
+  tickCallbacks[0]();
+  assert.equal(api.editBar.hidden, false);
+  const inputs = api.editBar.querySelectorAll('.so-eb-in');
+  assert.equal(inputs[0].value, '00:10.00');
+  assert.equal(inputs[1].value, '00:15.00');
+  assert.equal(api.editBar.querySelector('.so-eb-dur').textContent, '5.00s');
+
+  // Nudge start +0.1s updates region, _ws_region, and onUpdateEnd
+  const buttons = [...api.editBar.querySelectorAll('.so-eb-btn')];
+  buttons.find(b => b.textContent === '+0.1').click();
+  assert.equal(Number(selReg.start.toFixed(2)), 10.1);
+  assert.equal(Number(selReg.end.toFixed(2)), 15.0);
+  assert.equal(Number(wsUpdated[0].toFixed(2)), 10.1);
+  assert.equal(updateEndCalled, 1);
+
+  // Typing MM:SS.xx + Enter updates End
+  inputs[1].value = '00:18.25';
+  inputs[1].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  assert.equal(Number(selReg.end.toFixed(2)), 18.25);
+
+  // Split here at playhead 14.00s trims selected region and creates second segment
+  ws.currentTime = 14.0;
+  const beforeCount = createdRegions.length;
+  buttons.find(b => b.textContent === '✂ Split here').click();
+  assert.equal(Number(selReg.end.toFixed(2)), 14.0);
+  assert.equal(createdRegions.length, beforeCount + 1);
+  assert.deepEqual(createdRegions[createdRegions.length - 1], { start: 14.0, end: 18.25 });
+
+  // Delete removes selected region and hides editBar
+  buttons.find(b => b.textContent === 'Delete').click();
+  assert.equal(deletedCount, 1);
+  assert.equal(api.editBar.hidden, true);
+
   dom.window.close();
+}
+
+// 5. Timestamp & region bound helpers
+{
+  assert.equal(parseTimestamp('01:23.45'), 83.45);
+  assert.equal(parseTimestamp('1:02:03.5'), 3723.5);
+  assert.equal(parseTimestamp('45.2'), 45.2);
+  assert.equal(parseTimestamp('bad'), null);
+  assert.equal(formatTimestamp(83.456), '01:23.46');
+  assert.equal(formatTimestamp(0), '00:00.00');
+
+  let wsPos = null;
+  let rendered = false;
+  let ended = false;
+  const mockReg = {
+    start: 1,
+    end: 5,
+    _ws_region: { updatePosition(s, e) { wsPos = [s, e]; }, render() { rendered = true; } },
+    updatePosition(s, e) { this.start = s; this.end = e; },
+    onUpdateEnd() { ended = true; },
+  };
+  const bounded = updateAudioRegionBounds(mockReg, -2, 120, 30);
+  assert.deepEqual(bounded, { start: 0, end: 30 });
+  assert.deepEqual(wsPos, [0, 30]);
+  assert.equal(rendered, true);
+  assert.equal(ended, true);
 }
 
 // 4. End-to-end filter.js in JSDOM (zero network calls)

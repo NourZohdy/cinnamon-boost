@@ -670,7 +670,63 @@ function waveformOverlayBox(markIn, currentTime, duration, zoom = 1, scrollLeft 
   };
 }
 
-const helpers = { isAliveNode, liveHtx, parallelFetchMedia, cutActionForEvent, matchesTaskFilter, waveformOverlayBox, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
+/** Parse `SS.xx`, `MM:SS.xx`, or `HH:MM:SS.xx` into non-negative seconds, or null if invalid. */
+function parseTimestamp(raw) {
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? raw : null;
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().replace(',', '.');
+  if (!s) return null;
+  const parts = s.split(':');
+  if (parts.length > 3) return null;
+  let total = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i].trim();
+    if (!/^\d+(\.\d+)?$/.test(p)) return null;
+    const n = Number(p);
+    if (!Number.isFinite(n) || n < 0) return null;
+    if (i > 0 && n >= 60) return null;
+    total = total * 60 + n;
+  }
+  return Number.isFinite(total) ? total : null;
+}
+
+/** Format seconds into compact `MM:SS.xx` (centisecond precision). */
+function formatTimestamp(sec) {
+  const safe = Number.isFinite(sec) && sec > 0 ? sec : 0;
+  const totalCs = Math.round(safe * 100);
+  const cs = totalCs % 100;
+  const totalS = Math.floor(totalCs / 100);
+  const s = totalS % 60;
+  const m = Math.floor(totalS / 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+/** Clamp and apply [start, end] to a Label Studio audio region and its WaveSurfer region. */
+function updateAudioRegionBounds(reg, start, end, duration) {
+  if (!reg) return null;
+  const dur = Number.isFinite(duration) && duration > 0 ? duration : Infinity;
+  const maxStart = Number.isFinite(dur) ? Math.max(0, dur - 0.05) : Infinity;
+  const s = Math.max(0, Math.min(Number(start) || 0, maxStart));
+  const e = Math.max(s + 0.05, Math.min(Number(end) || 0, dur));
+  if (typeof reg.updatePosition === 'function') reg.updatePosition(s, e);
+  else if (typeof reg.setProperty === 'function') {
+    reg.setProperty('start', s);
+    reg.setProperty('end', e);
+  } else {
+    reg.start = s;
+    reg.end = e;
+  }
+  const wsReg = reg._ws_region;
+  if (wsReg) {
+    if (typeof wsReg.updatePosition === 'function') wsReg.updatePosition(s, e);
+    else if (typeof wsReg.update === 'function') wsReg.update({ start: s, end: e });
+    if (typeof wsReg.render === 'function') wsReg.render();
+  }
+  if (typeof reg.onUpdateEnd === 'function') reg.onUpdateEnd();
+  return { start: s, end: e };
+}
+
+const helpers = { isAliveNode, liveHtx, parallelFetchMedia, cutActionForEvent, matchesTaskFilter, waveformOverlayBox, parseTimestamp, formatTimestamp, updateAudioRegionBounds, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
 if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 else Object.assign(window.CinnamonBoost ||= {}, { helpers: { ...helpers, svg, ICON, PAGER_CACHE_ICONS, CACHE_NAME, CACHE_MAX_FILES, isEditingField, pagerTime, processedSegmentResult, pageTime }, features: {} });
 })();
