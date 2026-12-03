@@ -1,5 +1,5 @@
 (() => {
-  const { cutActionForEvent, isEditingField, shortTime, svg } = window.CinnamonBoost.helpers;
+  const { cutActionForEvent, isEditingField, shortTime, svg, waveformOverlayBox } = window.CinnamonBoost.helpers;
   window.CinnamonBoost.features.cutter = {
     start(ctx) {
       const { window, document, editing, currentTaskId } = ctx;
@@ -30,25 +30,26 @@
       const inBtn = document.createElement('button');
       inBtn.type = 'button';
       inBtn.className = 'so-btn so-cut-in';
-      inBtn.innerHTML = '<span>In</span><kbd class="so-kbd">I</kbd>';
-      inBtn.title = 'Start segment at playhead (I or [)';
-      inBtn.setAttribute('aria-label', 'Mark segment start (I)');
-
-      const cutBtn = document.createElement('button');
-      cutBtn.type = 'button';
-      cutBtn.className = 'so-btn so-cut-btn';
       const cutIcon = svg('<path d="M5 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm0 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm1.3-1.2L13 3.5M6.3 7.7L13 12.5"/>');
-      cutBtn.innerHTML = `${cutIcon}<span class="so-cut-label">Cut</span><kbd class="so-kbd">C</kbd>`;
-      cutBtn.title = 'Continuous cut (C): mark In, then split back-to-back speakers';
-      cutBtn.setAttribute('aria-label', 'Cut or split segment (C)');
+      inBtn.innerHTML = `${cutIcon}<span>Start</span><kbd class="so-kbd">I</kbd>`;
+      inBtn.title = 'Start marking a segment at the playhead (I or [)';
+      inBtn.setAttribute('aria-label', 'Start segment (I)');
 
       const outBtn = document.createElement('button');
       outBtn.type = 'button';
       outBtn.className = 'so-btn so-cut-out';
-      outBtn.innerHTML = '<span>Out</span><kbd class="so-kbd">O</kbd>';
-      outBtn.title = 'Finish segment at playhead (O or ])';
-      outBtn.setAttribute('aria-label', 'Finish segment (O)');
+      outBtn.innerHTML = '<span>End</span><kbd class="so-kbd">O</kbd>';
+      outBtn.title = 'Finish segment and stop (O or ])';
+      outBtn.setAttribute('aria-label', 'End segment and stop (O)');
       outBtn.hidden = true;
+
+      const cutBtn = document.createElement('button');
+      cutBtn.type = 'button';
+      cutBtn.className = 'so-btn so-cut-btn';
+      cutBtn.innerHTML = `${cutIcon}<span class="so-cut-label">Split</span><kbd class="so-kbd">C</kbd>`;
+      cutBtn.title = 'Split: end this segment and immediately start the next speaker (C)';
+      cutBtn.setAttribute('aria-label', 'Split and start next speaker (C)');
+      cutBtn.hidden = true;
 
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
@@ -65,6 +66,15 @@
       dot.className = 'so-cut-dot';
       const badgeText = document.createElement('span');
       badge.append(dot, badgeText);
+
+      // Live growing blue selection rectangle on the waveform while marking In -> Out
+      const overlay = document.createElement('div');
+      overlay.className = 'so-cut-overlay';
+      overlay.hidden = true;
+      const pin = document.createElement('span');
+      pin.className = 'so-cut-pin';
+      pin.textContent = 'IN';
+      overlay.appendChild(pin);
 
       const helpBtn = document.createElement('button');
       helpBtn.type = 'button';
@@ -86,8 +96,8 @@
         </div>
         <div class="so-help-grid">
           <kbd class="so-kbd">I</kbd><span>Start segment (Mark In) · also <kbd class="so-kbd">[</kbd></span>
-          <kbd class="so-kbd">O</kbd><span>End segment (Mark Out) · also <kbd class="so-kbd">]</kbd></span>
-          <kbd class="so-kbd">C</kbd><span>Continuous Cut (split back-to-back speakers)</span>
+          <kbd class="so-kbd">O</kbd><span>End segment &amp; stop (normal pause) · also <kbd class="so-kbd">]</kbd></span>
+          <kbd class="so-kbd">C</kbd><span>Split &amp; immediately start next speaker (back-to-back dialogue)</span>
           <kbd class="so-kbd">Esc</kbd><span>Cancel current mark</span>
           <kbd class="so-kbd">Space</kbd><span>Play / Pause</span>
           <kbd class="so-kbd">9</kbd><span>Seek −1s (<kbd class="so-kbd">0</kbd> for +1s)</span>
@@ -117,12 +127,38 @@
         return `In ${shortTime(markIn)} (+${elapsed.toFixed(1)}s)`;
       };
 
+      const syncOverlay = ws => {
+        const wave = ws?.visualizer?.container;
+        if (markIn == null || !wave || !Number.isFinite(ws.duration) || ws.duration <= 0) {
+          overlay.hidden = true;
+          return;
+        }
+        wave.classList.add('so-wave-host');
+        if (overlay.parentElement !== wave) wave.appendChild(overlay);
+        const scrollLeft = typeof ws.visualizer.getScrollLeft === 'function' ? ws.visualizer.getScrollLeft() : 0;
+        const box = waveformOverlayBox(markIn, ws.currentTime, ws.duration, ws.zoom || 1, scrollLeft);
+        if (!box.visible) {
+          overlay.hidden = true;
+          return;
+        }
+        overlay.hidden = false;
+        overlay.style.left = `${box.leftPct.toFixed(3)}%`;
+        overlay.style.width = `${box.widthPct.toFixed(3)}%`;
+      };
+
       const syncLive = () => {
-        if (markIn == null) return;
+        if (markIn == null) {
+          overlay.hidden = true;
+          return;
+        }
         const { ws } = editing();
-        if (!ws) return;
+        if (!ws) {
+          overlay.hidden = true;
+          return;
+        }
         const next = formatLiveBadge(ws.currentTime);
         if (badgeText.textContent !== next) badgeText.textContent = next;
+        syncOverlay(ws);
       };
 
       const sync = () => {
@@ -133,24 +169,25 @@
         }
         const { ws } = editing();
         const hasPlayer = !!ws;
-        cutBtn.hidden = !hasPlayer;
         helpBtn.hidden = !hasPlayer;
         if (markIn != null && hasPlayer) {
           inBtn.hidden = true;
+          cutBtn.hidden = false;
           cutBtn.classList.add('so-cut-armed');
-          cutBtn.querySelector('.so-cut-label').textContent = 'Split';
           outBtn.hidden = false;
           cancelBtn.hidden = false;
           badge.hidden = false;
           const next = formatLiveBadge(ws.currentTime);
           if (badgeText.textContent !== next) badgeText.textContent = next;
+          syncOverlay(ws);
         } else {
           inBtn.hidden = !hasPlayer;
+          cutBtn.hidden = true;
           cutBtn.classList.remove('so-cut-armed');
-          cutBtn.querySelector('.so-cut-label').textContent = 'Cut';
           outBtn.hidden = true;
           cancelBtn.hidden = true;
           badge.hidden = true;
+          overlay.hidden = true;
         }
       };
 
@@ -260,12 +297,12 @@
       }, true);
 
       if (ctx.toolbar?.bar) {
-        ctx.toolbar.bar.append(inBtn, cutBtn, outBtn, cancelBtn, badge, helpBtn);
+        ctx.toolbar.bar.append(inBtn, outBtn, cutBtn, cancelBtn, badge, helpBtn);
       }
       sync();
       ctx.scheduler.onTick(7, sync);
       ctx.scheduler.onFrame(4, syncLive);
-      return { handleAction, sync, syncLive, get markIn() { return markIn; }, toast, helpPop };
+      return { handleAction, sync, syncLive, get markIn() { return markIn; }, toast, helpPop, overlay };
     },
   };
 })();

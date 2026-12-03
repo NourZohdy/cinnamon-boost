@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const require = createRequire(import.meta.url);
-const { cutActionForEvent, matchesTaskFilter } = require('../src/page/helpers.js');
+const { cutActionForEvent, matchesTaskFilter, waveformOverlayBox } = require('../src/page/helpers.js');
 
 // 1. cutActionForEvent: Intuitive I / O / C / Esc + [ / ] aliases (English + Arabic layouts via physical event.code)
 assert.equal(cutActionForEvent({ code: 'KeyI', key: 'i' }, false), 'in');
@@ -41,15 +41,26 @@ assert.equal(matchesTaskFilter(taskB, '100202', 'all'), true);
 assert.equal(matchesTaskFilter(taskA, 'ep_02', 'all'), false);
 assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'الحرية', 'all'), true);
 
+// 2b. waveformOverlayBox geometry (zoom=1, zoomed+scrolled, off-screen, null)
+assert.deepEqual(waveformOverlayBox(null, 5, 100, 1, 0), { visible: false, leftPct: 0, widthPct: 0 });
+assert.deepEqual(waveformOverlayBox(10, 25, 100, 1, 0), { visible: true, leftPct: 10, widthPct: 15 });
+// Zoom=4 => viewSpan = 25s; scrollLeft=0.2 => viewStart = 20s..45s; markIn=25s..30s => (5/25)=20%, width=20%
+assert.deepEqual(waveformOverlayBox(25, 30, 100, 4, 0.2), { visible: true, leftPct: 20, widthPct: 20 });
+assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftPct: 0, widthPct: 0 });
+
 // 3. End-to-end cutter.js in JSDOM
 {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://annotation.dlnlp.ai/cinnamon/projects/18/data?task=100', runScripts: 'outside-only' });
   const { window } = dom;
   const createdRegions = [];
   const label = { selected: false, setSelected(v) { this.selected = v; } };
+  const waveContainer = window.document.createElement('div');
+  window.document.body.appendChild(waveContainer);
   const ws = {
     currentTime: 1.0,
-    duration: 60,
+    duration: 100,
+    zoom: 1,
+    visualizer: { container: waveContainer, getScrollLeft: () => 0 },
     regions: { selected: [] },
     addRegion(opts) { return { ...opts }; },
   };
@@ -64,7 +75,7 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   window.document.body.appendChild(bar);
 
   window.CinnamonBoost = {
-    helpers: { cutActionForEvent, isEditingField: () => false, shortTime: s => s.toFixed(1), svg: d => `<svg>${d}</svg>` },
+    helpers: { cutActionForEvent, waveformOverlayBox, isEditingField: () => false, shortTime: s => s.toFixed(1), svg: d => `<svg>${d}</svg>` },
     features: {},
   };
   const tickCallbacks = [];
@@ -87,16 +98,28 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   );
   const api = window.CinnamonBoost.features.cutter.start(ctx);
 
-  // I + O workflow + toast feedback + live elapsed badge
+  // Idle toolbar shows only Start [I] (no redundant Cut [C] button)
+  assert.equal(bar.querySelector('.so-cut-in').hidden, false);
+  assert.equal(bar.querySelector('.so-cut-btn').hidden, true);
+  assert.equal(bar.querySelector('.so-cut-out').hidden, true);
+  assert.equal(api.overlay.hidden, true);
+
+  // I + O workflow + toast feedback + live growing blue overlay + elapsed badge
   ws.currentTime = 2.0;
   assert.equal(api.handleAction('in'), true);
   assert.equal(api.markIn, 2.0);
+  assert.equal(bar.querySelector('.so-cut-in').hidden, true);
+  assert.equal(bar.querySelector('.so-cut-out').hidden, false);
+  assert.equal(bar.querySelector('.so-cut-btn').hidden, false);
+  assert.equal(api.overlay.hidden, false);
+  assert.equal(parseFloat(api.overlay.style.left), 2);
   assert.equal(api.toast.dataset.tone, 'info');
   assert.match(api.toast.textContent, /Started segment/);
 
-  ws.currentTime = 3.5;
+  ws.currentTime = 12.0;
   frameCallbacks[0]();
-  assert.match(bar.querySelector('.so-cut-badge').textContent, /\+1\.5s/);
+  assert.match(bar.querySelector('.so-cut-badge').textContent, /\+10\.0s/);
+  assert.equal(parseFloat(api.overlay.style.width), 10);
 
   // Too-short mark Out shows warning toast
   ws.currentTime = 2.01;
@@ -107,6 +130,7 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   ws.currentTime = 4.5;
   assert.equal(api.handleAction('out'), true);
   assert.equal(api.markIn, null);
+  assert.equal(api.overlay.hidden, true);
   assert.equal(api.toast.dataset.tone, 'ok');
   assert.match(api.toast.textContent, /Segment added/);
   assert.deepEqual(createdRegions[0], { start: 2.0, end: 4.5 });

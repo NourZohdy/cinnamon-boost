@@ -648,7 +648,29 @@ function matchesTaskFilter(task, query, statusFilter = 'all') {
   return fields.some(f => String(f).toLowerCase().includes(q));
 }
 
-const helpers = { isAliveNode, liveHtx, parallelFetchMedia, cutActionForEvent, matchesTaskFilter, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
+function waveformOverlayBox(markIn, currentTime, duration, zoom = 1, scrollLeft = 0) {
+  if (markIn == null || !Number.isFinite(duration) || duration <= 0 || !(zoom > 0)) {
+    return { visible: false, leftPct: 0, widthPct: 0 };
+  }
+  const start = Math.max(0, Math.min(markIn, duration));
+  const end = Math.max(start, Math.min(Number.isFinite(currentTime) ? currentTime : start, duration));
+  const z = Math.max(1, zoom);
+  const viewStart = Math.max(0, scrollLeft || 0) * duration;
+  const viewSpan = duration / z;
+  const viewEnd = viewStart + viewSpan;
+  if (end < viewStart || start > viewEnd) {
+    return { visible: false, leftPct: 0, widthPct: 0 };
+  }
+  const clampedStart = Math.max(start, viewStart);
+  const clampedEnd = Math.min(end, viewEnd);
+  return {
+    visible: true,
+    leftPct: ((clampedStart - viewStart) / viewSpan) * 100,
+    widthPct: Math.max(0, ((clampedEnd - clampedStart) / viewSpan) * 100),
+  };
+}
+
+const helpers = { isAliveNode, liveHtx, parallelFetchMedia, cutActionForEvent, matchesTaskFilter, waveformOverlayBox, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
 if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 else Object.assign(window.CinnamonBoost ||= {}, { helpers: { ...helpers, svg, ICON, PAGER_CACHE_ICONS, CACHE_NAME, CACHE_MAX_FILES, isEditingField, pagerTime, processedSegmentResult, pageTime }, features: {} });
 })();

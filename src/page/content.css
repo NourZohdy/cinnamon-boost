@@ -319,7 +319,7 @@
 /* ---------- 3. sound toolbar (both layouts) ---------- */
 .so-bar {
   position: fixed; left: var(--so-geo-float-left, 540px); bottom: var(--so-geo-float-bottom, 9px); z-index: 2147483000;
-  display: flex; align-items: center; gap: 4px; padding: 4px 5px;
+  display: flex; align-items: center; gap: 5px; row-gap: 4px; padding: 4px 6px;
   border: 1px solid var(--so-line); border-radius: var(--so-r-card); background: var(--so-surface);
   box-shadow: var(--so-shadow);
   font: 500 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--so-ink); user-select: none;
@@ -329,7 +329,8 @@
 .so-btn {
   all: unset; box-sizing: border-box; height: 28px; min-width: 26px; padding: 0 8px; border-radius: var(--so-r-control);
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; color: var(--so-ink);
-  transition: background .12s, color .12s, box-shadow .12s;
+  white-space: nowrap; flex: 0 0 auto;
+  transition: background .12s, color .12s, box-shadow .12s, border-color .12s;
 }
 .so-btn:hover:not(:disabled) { background: var(--so-accent-soft); }
 .so-btn:active:not(:disabled) { background: color-mix(in srgb, var(--so-accent) 18%, var(--so-surface)); }
@@ -657,6 +658,47 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 @media (max-width: 780px) { .so-pager-nav { padding-inline: 6px; } .so-pager-blocks { grid-auto-columns: minmax(0, 52px); } }
 
 /* ---------- 9. live keyboard cutter, toast, help popover & task-list quick filter (light + dark via --so-* tokens) ---------- */
+.lsf-audio-tag input[placeholder="__:__:__:___"] {
+  min-width: 98px !important;
+  width: 98px !important;
+  padding-inline: 5px !important;
+  font-variant-numeric: tabular-nums;
+}
+.so-wave-host {
+  position: relative !important;
+}
+.so-cut-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  z-index: 15;
+  pointer-events: none;
+  background: var(--so-ov-region-on);
+  border-left: 2px solid var(--so-accent);
+  border-right: 2px dashed var(--so-accent);
+  box-sizing: border-box;
+}
+.so-cut-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 4px;
+  border-radius: 0 0 4px 0;
+  background: var(--so-accent);
+  color: var(--so-on-tone);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .03em;
+}
+.so-cut-in, .so-cut-btn, .so-cut-out, .so-cut-cancel, .so-help-btn {
+  border: 1px solid var(--so-line);
+  background: var(--so-subtle);
+}
+.so-cut-in:hover, .so-cut-out:hover, .so-cut-cancel:hover, .so-help-btn:hover {
+  border-color: var(--so-accent-line);
+}
 .so-kbd {
   display: inline-flex;
   align-items: center;
