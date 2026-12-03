@@ -171,6 +171,7 @@
       };
 
       const selectedAudioRegion = ann => {
+        if (ann?.highlightedNode?.type === 'audioregion') return ann.highlightedNode;
         const list = ann?.regionStore?.regions;
         if (!list) return null;
         for (const r of list) {
@@ -184,6 +185,13 @@
       editBar.hidden = true;
       editBar.setAttribute('role', 'region');
       editBar.setAttribute('aria-label', 'Selected segment precision editor');
+      // Prevent clicks on the edit bar from bubbling to Label Studio and unselecting the segment.
+      for (const ev of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+        editBar.addEventListener(ev, e => e.stopPropagation());
+      }
+      editBar.addEventListener('mousedown', e => {
+        if (e.target?.tagName !== 'INPUT') e.preventDefault();
+      });
 
       const makeBtn = (label, title, cls, onClick) => {
         const b = document.createElement('button');
@@ -360,6 +368,23 @@
         actionsGrp,
       );
 
+      const mountEditBar = () => {
+        const bar = ctx.toolbar?.bar;
+        if (bar?.classList?.contains('so-player') && bar.parentElement?.parentElement) {
+          const row = bar.parentElement;
+          if (editBar.previousElementSibling !== row) row.after(editBar);
+          return;
+        }
+        if (bar?.parentElement && bar.parentElement !== document.body) {
+          if (editBar.previousElementSibling !== bar) bar.after(editBar);
+          return;
+        }
+        const host = document.querySelector('.lsf-audio-tag') || bar;
+        if (host?.parentElement && editBar.previousElementSibling !== host) {
+          host.after(editBar);
+        }
+      };
+
       const syncEditBar = () => {
         const { ann, ws } = editing();
         const reg = ws ? selectedAudioRegion(ann) : null;
@@ -367,6 +392,7 @@
           editBar.hidden = true;
           return;
         }
+        mountEditBar();
         editBar.hidden = false;
         if (document.activeElement !== startIn) {
           const nextS = formatTimestamp(reg.start);
@@ -518,9 +544,6 @@
 
       if (ctx.toolbar?.bar) {
         ctx.toolbar.bar.append(inBtn, outBtn, cutBtn, cancelBtn, badge, helpBtn);
-        if (ctx.toolbar.bar.parentElement) {
-          ctx.toolbar.bar.parentElement.insertBefore(editBar, ctx.toolbar.bar.nextSibling);
-        }
       }
       sync();
       ctx.scheduler.onTick(7, sync);

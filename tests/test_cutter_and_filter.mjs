@@ -79,7 +79,6 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
   };
   let taskId = 100;
   const bar = window.document.createElement('div');
-  window.document.body.appendChild(bar);
 
   window.CinnamonBoost = {
     helpers: {
@@ -113,6 +112,10 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
     dom.getInternalVMContext()
   );
   const api = window.CinnamonBoost.features.cutter.start(ctx);
+  // Mirror toolbar.js: bar is mounted dynamically inside a player wrapper AFTER cutter.start(ctx)
+  const playerWrap = window.document.createElement('div');
+  playerWrap.appendChild(bar);
+  window.document.body.appendChild(playerWrap);
 
   // Idle toolbar shows only Start [I] (no redundant Cut [C] button)
   assert.equal(bar.querySelector('.so-cut-in').hidden, false);
@@ -204,15 +207,19 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
   };
   ann.regionStore = { regions: [selReg] };
   tickCallbacks[0]();
+  assert.equal(api.editBar.isConnected, true);
   assert.equal(api.editBar.hidden, false);
   const inputs = api.editBar.querySelectorAll('.so-eb-in');
   assert.equal(inputs[0].value, '00:10.00');
   assert.equal(inputs[1].value, '00:15.00');
   assert.equal(api.editBar.querySelector('.so-eb-dur').textContent, '5.00s');
 
-  // Nudge start +0.1s updates region, _ws_region, and onUpdateEnd
+  // Nudge start +0.1s updates region, _ws_region, and onUpdateEnd without bubbling click to document.body
+  let bodyClicks = 0;
+  window.document.body.addEventListener('click', () => { bodyClicks++; });
   const buttons = [...api.editBar.querySelectorAll('.so-eb-btn')];
   buttons.find(b => b.textContent === '+0.1').click();
+  assert.equal(bodyClicks, 0);
   assert.equal(Number(selReg.start.toFixed(2)), 10.1);
   assert.equal(Number(selReg.end.toFixed(2)), 15.0);
   assert.equal(Number(wsUpdated[0].toFixed(2)), 10.1);
