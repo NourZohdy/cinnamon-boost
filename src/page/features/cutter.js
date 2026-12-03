@@ -9,6 +9,7 @@
     formatTimestamp,
     updateAudioRegionBounds,
   } = window.CinnamonBoost.helpers;
+  const resolveEventCode = window.CinnamonBoost.settings?.resolveEventCode || (e => e?.code || '');
   window.CinnamonBoost.features.cutter = {
     start(ctx) {
       const { window, document, editing, currentTaskId } = ctx;
@@ -539,16 +540,17 @@
       cancelBtn.addEventListener('click', () => handleAction('cancel'));
 
       window.addEventListener('keydown', e => {
-        if (e.code === 'Escape' && !helpPop.hidden) {
+        if (resolveEventCode(e) === 'Escape' && !helpPop.hidden) {
           helpPop.hidden = true;
           e.preventDefault();
           e.stopImmediatePropagation();
           return;
         }
-        if (!editing().ws || isEditingField(e.target)) return;
+        if (!editing().ws || isEditingField(e.target) || isEditingField(document.activeElement)) return;
         const action = cutActionForEvent(e, false);
         if (!action) return;
         if ((action === 'cancel' || action === 'out') && markIn == null) return;
+        if (action === 'cut' && markIn == null && selectedAudioRegion(editing().ann)) return;
         if (handleAction(action)) {
           e.preventDefault();
           e.stopImmediatePropagation();

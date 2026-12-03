@@ -8,6 +8,7 @@
     window.addEventListener('keydown', e => { if (ctx.layout?.layoutOn && isHotkey(e)) { e.preventDefault(); ctx.layout.changeTasks(); } }, true);
     const heldKeys=new Set();
     let controlArmed=false;
+    let lastKeyDownAt = 0;
     const editingFieldHasFocus = e => isEditingField(e.target) || isEditingField(document.activeElement);
     const button = 'button, select, summary, [role="button"]';
     window.addEventListener('keydown', e => {
@@ -35,13 +36,20 @@
       if (ctx.settings.segmentKeys && (e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && ctx.gestures?.deleteHighlight()) {
         e.preventDefault(); e.stopImmediatePropagation(); return;
       }
-      if (e.key==='Control') {
-        if (!e.repeat) controlArmed=heldKeys.size===0 && !e.altKey && !e.metaKey && !e.shiftKey;
-      } else controlArmed=false;
+      const now = Date.now();
+      if (e.key === 'Control') {
+        if (!e.repeat && !e.altKey && !e.metaKey && !e.shiftKey && now - lastKeyDownAt > 4000) heldKeys.clear();
+        if (!e.repeat) controlArmed = heldKeys.size === 0 && !e.altKey && !e.metaKey && !e.shiftKey;
+      } else controlArmed = false;
+      lastKeyDownAt = now;
       heldKeys.add(e.code || e.key);
       if (!shortcut || !ctx.settings[keyGroup(shortcut)]) return;
       if (shortcut === 'seekBack' || shortcut === 'seekForward') {
-        if (el?.closest(button) || e.target?.closest?.(button)) return;
+        if (!typing && (el?.closest(button) || e.target?.closest?.(button))) return;
+        if (typing) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
         const { ws } = editing();
         if (typeof ws?.seek !== 'function' || ws.loaded === false || !Number.isFinite(ws.duration) || ws.duration <= 0 || !Number.isFinite(ws.currentTime)) return;
         const { currentTime, duration } = ws;
@@ -125,6 +133,7 @@
     }, true);
     window.addEventListener('mousedown',()=>{ controlArmed=false; },true);
     window.addEventListener('blur',()=>{ controlArmed=false; heldKeys.clear(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { controlArmed = false; heldKeys.clear(); } });
     // Buttons and fields, and movement past the last segment, keep native key behavior.
     window.addEventListener('keydown', e => {
       if (!ctx.settings.segmentKeys || !ctx.segments || !document.body.classList.contains('so-compact')) return;

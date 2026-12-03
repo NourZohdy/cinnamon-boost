@@ -67,4 +67,18 @@ test('Submit key chooses Submit, dirty Update, or Next', () => {
   assert.equal(submitDecision({ dirty: true }), 'next');
 });
 
+test('cross-OS fallbacks: empty/Unidentified code, Windows AltGr, Numpad digits', () => {
+  assert.equal(segmentShortcut({ code: '', key: 'y', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, false), 'yes');
+  assert.equal(segmentShortcut({ code: 'Unidentified', key: 'ArrowRight', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, false), 'submit');
+  assert.equal(segmentShortcut({ code: '', key: ' ', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false }, false), 'play');
+  // Windows AltGr (ctrlKey + altKey + getModifierState('AltGraph')) works for Alt+seek while typing
+  assert.equal(segmentShortcut({ code: 'Digit9', altKey: true, ctrlKey: true, getModifierState: m => m === 'AltGraph' }, true, DEFAULTS.keys, true), 'seekBack');
+  assert.equal(segmentShortcut({ code: 'Digit9', altKey: true, ctrlKey: true, getModifierState: () => false }, true, DEFAULTS.keys, true), null);
+  // Numpad digits alias to Digit9 / Digit0 unless explicitly bound
+  assert.equal(segmentShortcut(k('Numpad9'), false), 'seekBack');
+  assert.equal(segmentShortcut(k('Numpad0', { altKey: true }), true, DEFAULTS.keys, true), 'seekForward');
+  const custom = { ...DEFAULTS.keys, yes: 'Numpad9' };
+  assert.equal(segmentShortcut(k('Numpad9'), false, custom), 'yes');
+});
+
 console.log(`${n} tests passed`);

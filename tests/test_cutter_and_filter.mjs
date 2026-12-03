@@ -35,6 +35,9 @@ assert.equal(cutActionForEvent({ code: 'KeyC', key: 'c', metaKey: true }, false)
 assert.equal(cutActionForEvent({ code: 'KeyC', key: 'c', shiftKey: true }, false), null);
 assert.equal(cutActionForEvent({ code: 'KeyC', key: 'c', repeat: true }, false), null);
 assert.equal(cutActionForEvent({ code: 'KeyC', key: 'c', isComposing: true }, false), null);
+// Fallback when OS/RDP/synthetic KeyboardEvent omits event.code
+assert.equal(cutActionForEvent({ code: '', key: 'i' }, false), 'in');
+assert.equal(cutActionForEvent({ code: 'Unidentified', key: 'Escape' }, false), 'cancel');
 
 // 2. matchesTaskFilter: source_id, file_name, ID, Unicode, status pills
 const taskA = { id: 100201, data: { source_id: 'TV_SERIES_Tripoli_01', file_name: 'clip_01.mp4' }, is_labeled: false, total_annotations: 0 };
@@ -237,6 +240,19 @@ assert.deepEqual(waveformOverlayBox(5, 10, 100, 4, 0.5), { visible: false, leftP
   assert.equal(Number(selReg.end.toFixed(2)), 14.0);
   assert.equal(createdRegions.length, beforeCount + 1);
   assert.deepEqual(createdRegions[createdRegions.length - 1], { start: 14.0, end: 18.25 });
+
+  // Pressing C when a segment IS selected and markIn == null leaves event for LS [c] choice hotkey
+  assert.equal(api.markIn, null);
+  const cWhenSelected = new window.KeyboardEvent('keydown', { code: 'KeyC', key: 'c', cancelable: true, bubbles: true });
+  window.dispatchEvent(cWhenSelected);
+  assert.equal(cWhenSelected.defaultPrevented, false);
+  assert.equal(api.markIn, null);
+  // Pressing I still starts a new segment even when a segment is selected
+  const iWhenSelected = new window.KeyboardEvent('keydown', { code: 'KeyI', key: 'i', cancelable: true, bubbles: true });
+  window.dispatchEvent(iWhenSelected);
+  assert.equal(iWhenSelected.defaultPrevented, true);
+  assert.equal(api.markIn, 14.0);
+  api.handleAction('cancel');
 
   // Delete removes selected region and hides editBar
   buttons.find(b => b.textContent === 'Delete').click();

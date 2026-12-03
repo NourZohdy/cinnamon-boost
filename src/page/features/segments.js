@@ -31,7 +31,7 @@
       segRows=rows;
       if (confirmId && !rows.some(row=>row.r.id===confirmId)) confirmId=null;
       const duration=editing().ws?.duration || 0;
-      const key=JSON.stringify([confirmId,!!playAll,Math.round(duration),rows.map(({r,text,state})=>[r.id,r.start,r.end,!!r.selected,state,text])]);
+      const key=JSON.stringify([confirmId,!!playAll,Math.round(duration),rows.map(({r,text,state})=>[r.id,r.start,r.end,!!r.selected,state,text]),ctx.segmentExtras?.key?.() ?? '']);
       if (segs.parentElement!==root) root.appendChild(segs);
       segs.hidden=!rows.length || !audio.getClientRects().length;
       if (key===segmentKey) return;
@@ -45,6 +45,7 @@
       all.textContent=playAll ? '■ Stop' : '▶ Play all'; all.title=playAll ? 'Stop playing the segments' : 'Play only the segments, one after another (gaps skipped)';
       all.disabled=!rows.length; if (playAll) all.setAttribute('aria-pressed','true');
       all.addEventListener('click',()=>{ if (playAll) stopPlayAll(); else startPlayAll(rows.map(({r})=>[r.start,r.end])); });
+      head.append(...(ctx.segmentExtras?.head?.() || []));
       head.appendChild(all);
       const list=document.createElement('div'); list.className='so-segs-list';
       rows.forEach(({r,text,state},i)=>{
@@ -67,7 +68,9 @@
         } else {
           const del=document.createElement('button'); del.type='button'; del.className='so-segs-del'; del.innerHTML=svg('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>'); del.title=`Delete segment ${i+1}`; del.setAttribute('aria-label',`Delete segment ${i+1}`);
           del.addEventListener('click',()=>ask(r.id));
-          item.append(b,del);
+          // optional per-row extras from other features (e.g. replay / download / guideline flags); none in the general build
+          const extras=ctx.segmentExtras?.render?.(r,i) || [];
+          item.append(b,...extras,del);
         }
         list.appendChild(item);
       });
@@ -77,7 +80,7 @@
       foot.textContent=duration ? `Annotated ${shortTime(total)} of ${shortTime(duration)} (${Math.round(total/duration*100)}%)` : `Annotated ${shortTime(total)}`;
       foot.title='Total length of all segments';
       const scrolled=segs.querySelector('.so-segs-list')?.scrollTop || 0;
-      segs.replaceChildren(head,list,foot);
+      segs.replaceChildren(head,list,...(ctx.segmentExtras?.footer?.() || []),foot);
       list.scrollTop=scrolled;
       const open=rows.find(row=>row.r.selected)?.r.id ?? null;
       if (open!==shownSelectedId) {

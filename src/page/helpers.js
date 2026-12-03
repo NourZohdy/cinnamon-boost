@@ -1,13 +1,19 @@
 /* global require */
 (() => {
-const { DEFAULTS, eventBinding } = typeof module !== 'undefined' && module.exports
+const { DEFAULTS, eventBinding, resolveEventCode } = typeof module !== 'undefined' && module.exports
   ? require('../shared/settings.js') : window.CinnamonBoost.settings;
 function segmentShortcut(e, typing, keys = DEFAULTS.keys, inTranscription = false) {
   if (typing && !inTranscription) return null;
   const binding = eventBinding(e, typing);
   if (!binding) return null;
   const actions = typing ? ['seekBack', 'seekForward'] : Object.keys(keys);
-  return actions.find(action => keys[action] === binding) || null;
+  const exact = actions.find(action => keys[action] === binding);
+  if (exact) return exact;
+  if (/^(?:Shift\+)?Numpad[0-9]$/.test(binding)) {
+    const digitAlias = binding.replace('Numpad', 'Digit');
+    return actions.find(action => keys[action] === digitAlias) || null;
+  }
+  return null;
 }
 
 function submitDecision({ submit, update, dirty }) {
@@ -408,8 +414,17 @@ const SIDE_NOTES = {
 };
 function sideNote(message) { return SIDE_NOTES[message] || ''; }
 function clampSpeed(v) { return Number.isFinite(v) ? Math.min(3, Math.max(0.5, Math.round(v * 4) / 4)) : 1; }
-function isEditingField(el) { return /^(INPUT|TEXTAREA|SELECT)$/i.test(el?.tagName || '') || !!el?.isContentEditable; }
-function isHotkey(e) { return e.code==='KeyL' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat && !e.isComposing && !isEditingField(e.target); }
+function isEditingField(el) {
+  return /^(INPUT|TEXTAREA|SELECT)$/i.test(el?.tagName || '') ||
+    !!el?.isContentEditable ||
+    el?.getAttribute?.('contenteditable') === 'true' ||
+    el?.getAttribute?.('role') === 'textbox';
+}
+function isHotkey(e) {
+  const isAltGr = !!(e?.ctrlKey && e?.altKey && e?.getModifierState?.('AltGraph'));
+  return resolveEventCode(e) === 'KeyL' && !!e?.altKey && (!e?.ctrlKey || isAltGr) &&
+    !e?.metaKey && !e?.shiftKey && !e?.repeat && !e?.isComposing && !isEditingField(e?.target);
+}
 function readPref(storage,key,allowed,fallback) { let v; try { v=storage ? storage.getItem(key) : prefMemory.get(key); } catch (_) { v=prefMemory.get(key); } return allowed.includes(v) ? v : fallback; }
 function writePref(storage,key,value) { prefMemory.set(key,String(value)); try { storage?.setItem(key,value); } catch (_) {} }
 function fixedSlot(rect,innerWidth,gutter) { return !rect || !rect.height ? null : {top:rect.top,right:innerWidth-rect.right+gutter,height:rect.height}; }
@@ -629,7 +644,7 @@ function cutActionForEvent(event, typing) {
     KeyC: 'cut',
     Escape: 'cancel',
   };
-  return map[event.code] || null;
+  return map[resolveEventCode(event)] || null;
 }
 
 function matchesTaskFilter(task, query, statusFilter = 'all') {
