@@ -622,7 +622,9 @@ function cutActionForEvent(event, typing) {
     return null;
   }
   const map = {
+    KeyI: 'in',
     BracketLeft: 'in',
+    KeyO: 'out',
     BracketRight: 'out',
     KeyC: 'cut',
     Escape: 'cancel',

@@ -7,12 +7,16 @@ import { JSDOM } from 'jsdom';
 const require = createRequire(import.meta.url);
 const { cutActionForEvent, matchesTaskFilter } = require('../src/page/helpers.js');
 
-// 1. cutActionForEvent: English + Arabic keyboard layouts (uses physical event.code)
+// 1. cutActionForEvent: Intuitive I / O / C / Esc + [ / ] aliases (English + Arabic layouts via physical event.code)
+assert.equal(cutActionForEvent({ code: 'KeyI', key: 'i' }, false), 'in');
+assert.equal(cutActionForEvent({ code: 'KeyO', key: 'o' }, false), 'out');
 assert.equal(cutActionForEvent({ code: 'BracketLeft', key: '[' }, false), 'in');
 assert.equal(cutActionForEvent({ code: 'BracketRight', key: ']' }, false), 'out');
 assert.equal(cutActionForEvent({ code: 'KeyC', key: 'c' }, false), 'cut');
 assert.equal(cutActionForEvent({ code: 'Escape', key: 'Escape' }, false), 'cancel');
 // Arabic layout produces Arabic characters in event.key, but physical event.code is identical
+assert.equal(cutActionForEvent({ code: 'KeyI', key: 'ه' }, false), 'in');
+assert.equal(cutActionForEvent({ code: 'KeyO', key: 'خ' }, false), 'out');
 assert.equal(cutActionForEvent({ code: 'KeyC', key: 'ؤ' }, false), 'cut');
 assert.equal(cutActionForEvent({ code: 'BracketLeft', key: 'ج' }, false), 'in');
 assert.equal(cutActionForEvent({ code: 'BracketRight', key: 'د' }, false), 'out');
@@ -64,6 +68,7 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
     features: {},
   };
   const tickCallbacks = [];
+  const frameCallbacks = [];
   const ctx = {
     window,
     document: window.document,
@@ -71,7 +76,10 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
     selectedAnnotation: () => ann,
     currentTaskId: () => taskId,
     toolbar: { bar },
-    scheduler: { onTick(_slot, fn) { tickCallbacks.push(fn); } },
+    scheduler: {
+      onTick(_slot, fn) { tickCallbacks.push(fn); },
+      onFrame(_slot, fn) { frameCallbacks.push(fn); },
+    },
   };
   vm.runInContext(
     readFileSync(new URL('../src/page/features/cutter.js', import.meta.url), 'utf8'),
@@ -79,16 +87,31 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   );
   const api = window.CinnamonBoost.features.cutter.start(ctx);
 
-  // [ + ] workflow
+  // I + O workflow + toast feedback + live elapsed badge
   ws.currentTime = 2.0;
   assert.equal(api.handleAction('in'), true);
   assert.equal(api.markIn, 2.0);
+  assert.equal(api.toast.dataset.tone, 'info');
+  assert.match(api.toast.textContent, /Started segment/);
+
+  ws.currentTime = 3.5;
+  frameCallbacks[0]();
+  assert.match(bar.querySelector('.so-cut-badge').textContent, /\+1\.5s/);
+
+  // Too-short mark Out shows warning toast
+  ws.currentTime = 2.01;
+  api.handleAction('out');
+  assert.equal(api.toast.dataset.tone, 'warn');
+  assert.equal(api.markIn, 2.0);
+
   ws.currentTime = 4.5;
   assert.equal(api.handleAction('out'), true);
   assert.equal(api.markIn, null);
+  assert.equal(api.toast.dataset.tone, 'ok');
+  assert.match(api.toast.textContent, /Segment added/);
   assert.deepEqual(createdRegions[0], { start: 2.0, end: 4.5 });
 
-  // Continuous C -> C -> C workflow
+  // Continuous C -> C -> C workflow + accent toast
   ws.currentTime = 10.0;
   api.handleAction('cut');
   assert.equal(api.markIn, 10.0);
@@ -96,6 +119,8 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   api.handleAction('cut');
   assert.deepEqual(createdRegions[1], { start: 10.0, end: 12.2 });
   assert.equal(api.markIn, 12.2);
+  assert.equal(api.toast.dataset.tone, 'accent');
+  assert.match(api.toast.textContent, /Split/);
   ws.currentTime = 15.0;
   api.handleAction('cut');
   assert.deepEqual(createdRegions[2], { start: 12.2, end: 15.0 });
@@ -104,6 +129,12 @@ assert.equal(matchesTaskFilter({ id: 5, rowText: 'شط الحرية 1975' }, 'ا
   // Cancel with Escape
   assert.equal(api.handleAction('cancel'), true);
   assert.equal(api.markIn, null);
+  assert.match(api.toast.textContent, /cancelled/);
+
+  // Help popover toggles cleanly
+  assert.equal(api.helpPop.hidden, true);
+  bar.querySelector('.so-help-btn').click();
+  assert.equal(api.helpPop.hidden, false);
 
   // Task switch resets armed markIn
   ws.currentTime = 20.0;
