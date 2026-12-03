@@ -23,9 +23,30 @@
     return binding.replace(/(Key|Digit)([A-Z0-9])$/, '$2').replace(/Arrow(Left|Right|Up|Down)$/, (_, dir) =>
       ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[dir]);
   }
+  const KEY_TO_CODE = Object.freeze({
+    ' ': 'Space', Spacebar: 'Space', Escape: 'Escape', Esc: 'Escape', Tab: 'Tab',
+    Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete', Del: 'Delete',
+    ArrowLeft: 'ArrowLeft', Left: 'ArrowLeft', ArrowRight: 'ArrowRight', Right: 'ArrowRight',
+    ArrowUp: 'ArrowUp', Up: 'ArrowUp', ArrowDown: 'ArrowDown', Down: 'ArrowDown',
+    '[': 'BracketLeft', ']': 'BracketRight',
+  });
+  function resolveEventCode(event) {
+    if (!event) return '';
+    if (event.code && event.code !== 'Unidentified') return event.code;
+    const k = event.key;
+    if (typeof k !== 'string' || !k) return '';
+    if (KEY_TO_CODE[k]) return KEY_TO_CODE[k];
+    if (/^[a-z]$/i.test(k)) return 'Key' + k.toUpperCase();
+    if (/^[0-9]$/.test(k)) return 'Digit' + k;
+    return '';
+  }
   function eventBinding(event, withAlt = false) {
-    return event.code && !event.ctrlKey && !!event.altKey === withAlt && !event.metaKey && !event.isComposing
-      ? (event.shiftKey ? 'Shift+' : '') + event.code : null;
+    const code = resolveEventCode(event);
+    const isAltGr = !!(withAlt && event?.ctrlKey && event?.altKey && event?.getModifierState?.('AltGraph'));
+    const hasCtrl = !!event?.ctrlKey && !isAltGr;
+    const hasAlt = !!(event?.altKey || isAltGr);
+    return code && !hasCtrl && hasAlt === withAlt && !event?.metaKey && !event?.isComposing
+      ? (event.shiftKey ? 'Shift+' : '') + code : null;
   }
   function normalizeSettings(raw) {
     const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -49,7 +70,7 @@
     const normalized = normalizeSettings(settings);
     return Object.keys(PRESETS).find(id => Object.entries(PRESETS[id]).every(([key, value]) => normalized[key] === value)) || 'custom';
   }
-  const api = { DEFAULTS, PRESETS, normalizeSettings, matchPreset, applyPreset, keyGroup, validBinding, bindingLabel, eventBinding };
+  const api = { DEFAULTS, PRESETS, normalizeSettings, matchPreset, applyPreset, keyGroup, validBinding, bindingLabel, resolveEventCode, eventBinding };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { window.CinnamonBoost = window.CinnamonBoost || {}; window.CinnamonBoost.settings = api; }
 })();

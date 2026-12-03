@@ -1,5 +1,5 @@
 (() => {
-  const { mediaKey, isMediaType, cacheRequestUrl, keysToEvict, CACHE_NAME, CACHE_MAX_FILES, reusePreloadedWaveform, captureBlob, hookResponse, preferLocalMedia } = window.CinnamonBoost.helpers;
+  const { isAliveNode, liveHtx, mediaKey, isMediaType, cacheRequestUrl, keysToEvict, CACHE_NAME, CACHE_MAX_FILES, reusePreloadedWaveform, captureBlob, hookResponse, preferLocalMedia } = window.CinnamonBoost.helpers;
   window.CinnamonBoost.features.cache = { start(ctx) {
     const { window, document } = ctx;
     let stored = null;                       // { key, blobUrl } of the current task's file
@@ -159,13 +159,20 @@
       this.addEventListener('load', onLoad);
       return result;
     };
-    const taskMediaKey = () => mediaKey(window.Htx?.task?.dataObj?.video, window.location.href);
+    const taskMediaKey = () => {
+      const root = liveHtx(window);
+      const task = root && isAliveNode(root.task) ? root.task : null;
+      return mediaKey(task?.dataObj?.video, window.location.href);
+    };
     const localFileFor = key => stored?.key === key ? stored.blobUrl : cached.get(key);
     document.addEventListener('loadstart', ({ target }) => {
       if (!(target instanceof window.HTMLMediaElement)) return;
       const key = taskMediaKey();
       const blobUrl = localFileFor(key);
       if (blobUrl && preferLocalMedia(target, blobUrl, key, window.location.href)) useStored(key, blobUrl);
+      else if (key && !blobUrl && mediaKey(target.currentSrc || target.src, window.location.href) === key && target.preload !== 'metadata') {
+        target.preload = 'metadata';
+      }
     }, true);
     const applyLocalMedia = (key, audio) => {
       const blobUrl = localFileFor(key);

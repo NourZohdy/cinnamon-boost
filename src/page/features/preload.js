@@ -1,12 +1,12 @@
 (() => {
-  const { mediaKey, isMediaType } = window.CinnamonBoost.helpers;
+  const { mediaKey, parallelFetchMedia } = window.CinnamonBoost.helpers;
   window.CinnamonBoost.features.preload = { start(ctx) {
     const { window, currentTaskId } = ctx;
     const tasksById = new Map(), preloads = new Map(), progressByKey = new Map(), failedKeys = new Set();
     let orderedTasks = [], taskListScope;
     // ponytail: preload three tasks ahead sequentially; six files fit the current task, three ahead and two behind.
     let preloadJob = null;
-    const PRELOAD_STALL_MS = 25000;          // ponytail: no data for 25 s = stalled; the knob if the server is slower
+    const PRELOAD_STALL_MS = 45000;          // ponytail: no data for 45 s = stalled; raised for slow HTTP/1.1 links
     const isRelevantPreload = transfer => {
       const current = currentTaskId();
       return current == null || current === transfer.from || current === transfer.to;
@@ -20,35 +20,29 @@
       preloads.set(key, transfer);
       failedKeys.delete(key);
       progressByKey.set(key, '0 MB');
-      // A stalled download stops without aborting `controller`, so a waveform waiting on it
-      // goes on to the server instead of being cancelled (that is only for leaving the task).
-      const stall = new AbortController();
-      let stallTimer = 0;
-      const armStall = () => { clearTimeout(stallTimer); stallTimer = setTimeout(() => stall.abort(), PRELOAD_STALL_MS); };
       transfer.result = (async () => {
         try {
-          armStall();
-          const response = await window.fetch(new URL(task.data.video, window.location.href), { signal: AbortSignal.any([controller.signal, stall.signal]) });
-          if (!response.ok || response.status === 206 || !response.body) throw new Error('HTTP ' + response.status);
-          if (!isMediaType(response.headers.get('Content-Type'))) throw new Error('Not a media file: ' + response.headers.get('Content-Type'));
-          const total = +response.headers.get('Content-Length') || 0;
-          const reader = response.body.getReader(), parts = [];
-          let loaded = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (!isRelevantPreload(transfer)) controller.abort();
-            if (controller.signal.aborted) return null;
-            if (done) { clearTimeout(stallTimer); break; }
-            if (!value.length) continue;
-            armStall();
-            parts.push(value);
-            loaded += value.length;
-            const progress = total ? Math.floor(loaded / total * 100) + '%' : Math.round(loaded / 1048576) + ' MB';
-            progressByKey.set(key, progress);
-            onProgress(progress);
-          }
-          const blob = new Blob(parts, { type: response.headers.get('Content-Type') || 'video/mp4' });
-          if (!blob.size) throw new Error('Empty download');
+          const blob = await parallelFetchMedia(
+            (u, opts) => window.fetch(u, opts),
+            new URL(task.data.video, window.location.href),
+            {
+              signal: controller.signal,
+              stallMs: PRELOAD_STALL_MS,
+              concurrency: 4,
+              chunkSize: 1048576,
+              onProgress: (loaded, total) => {
+                if (!isRelevantPreload(transfer)) {
+                  controller.abort();
+                  return;
+                }
+                const progress = total ? Math.floor(loaded / total * 100) + '%' : Math.round(loaded / 1048576) + ' MB';
+                progressByKey.set(key, progress);
+                onProgress(progress);
+              },
+            }
+          );
+          if (controller.signal.aborted) return null;
+          if (!blob || !blob.size) throw new Error('Empty download');
           await ctx.cache.saveToCache(key, blob);
           return blob;
         } catch (error) {
@@ -58,7 +52,6 @@
           }
           return null;
         } finally {
-          clearTimeout(stallTimer);
           if (preloads.get(key) === transfer) {
             preloads.delete(key);
             progressByKey.delete(key);

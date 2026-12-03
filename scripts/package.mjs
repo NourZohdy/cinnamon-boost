@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
@@ -19,10 +19,11 @@ function requireFile(directory, file) {
 
 export function buildFileList(directory, manifest) {
   const action = manifest.action;
-  const files = new Set(['manifest.json', 'update.cmd', 'docs/install.html', 'docs/images/screenshot.jpg', manifest.background?.service_worker, action?.default_popup,
+  const files = new Set(['manifest.json', 'update.cmd', 'update.command', 'docs/install.html', 'docs/images/screenshot.jpg', manifest.background?.service_worker, action?.default_popup,
     ...Object.values(manifest.icons ?? {}),
     ...(typeof action?.default_icon === 'string' ? [action.default_icon] : Object.values(action?.default_icon ?? {})),
     ...(manifest.content_scripts ?? []).flatMap(script => [...(script.js ?? []), ...(script.css ?? [])]),
+    ...(manifest.declarative_net_request?.rule_resources ?? []).map(r => r.path),
   ]);
   files.delete(undefined);
   if (action?.default_popup) {
@@ -66,13 +67,22 @@ function main() {
     const dest = join(unpacked, file);
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(join(directory, file), dest);
+    if (file === 'update.command') chmodSync(dest, 0o755);
   }
   writeFileSync(join(unpacked, background), releaseWorker);
   rmSync(zip, { force: true });
-  const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
-  const result = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+  let result;
+  if (process.platform === 'win32') {
+    const tar = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    result = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+  } else {
+    result = spawnSync('zip', ['-rq', zip, '.'], { cwd: unpacked, stdio: 'inherit' });
+    if (result.error?.code === 'ENOENT') {
+      result = spawnSync('tar', ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+    }
+  }
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`tar failed (${result.signal ?? result.status})`);
+  if (result.status !== 0) throw new Error(`archive failed (${result.signal ?? result.status})`);
   console.log(`Cinnamon Boost ${manifest.version}: ${relative(directory, zip)} (${statSync(zip).size} bytes)`);
 }
 

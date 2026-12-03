@@ -17,11 +17,11 @@ const sections = [
     ['pager', 'Task pager', 'Task tiles at the bottom: status, length, download state.'],
   ]],
   ['Waveform', [
-    ['preview', 'Overview & zoom', 'Whole-file strip under the wave, gentle Ctrl + wheel zoom, page turns.'],
+    ['preview', 'Overview & zoom', 'Whole-file strip under the wave, gentle Ctrl / Cmd + wheel zoom, page turns.'],
     ['gestures', 'Scrubbing & highlights', 'Drag the ruler to scrub, click to replay, Clear, Add all, segment length tip.'],
   ]],
   ['Keyboard', [
-    ['segmentKeys', 'Segment keys', 'Enter saves transcription text. Ctrl alone focuses the text box. Hold Alt to seek while typing.'],
+    ['segmentKeys', 'Segment keys', 'Enter saves transcription text. Ctrl alone focuses the text box. Hold Alt (Option on Mac) to seek while typing.'],
     ['taskKeys', 'Task keys', 'Submit or update the annotation, or move between tasks.'],
     ['nextAfterSubmit', 'Open the next task after Submit', 'Also applies when you click Submit or Update in Label Studio.'],
   ]],

@@ -1,12 +1,20 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, fix/mobx-and-network-perf]
   pull_request:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: pwsh
@@ -15,5 +23,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
       - run: npm ci
       - run: npm test
+      - run: npm run package
+      - name: Chrome extension-load smoke test
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          Expand-Archive -Path dist/cinnamon-boost.zip -DestinationPath dist/unpacked -Force
+          node scripts/smoke-chrome.mjs dist/unpacked

@@ -11,7 +11,7 @@
     bar.appendChild(button);
 
     function findBinding() {
-      const names = window.Htx?.annotationStore?.selected?.names;
+      const names = ctx.selectedAnnotation()?.names;
       const values = names && typeof names.values === 'function' ? [...names.values()] : [];
       const audioObj = values.find(value => value?.type === 'audio');
       if (!audioObj) return { status: 'none' };
@@ -50,7 +50,7 @@
         }
         button.title = ctx.cache?.stored && binding.audio.currentSrc === ctx.cache?.stored.blobUrl &&
           binding.video.currentSrc === ctx.cache?.stored.blobUrl &&
-          ctx.cache?.stored.key === mediaKey(window.Htx?.task?.dataObj?.video, window.location.href)
+          ctx.cache?.stored.key === ctx.cache?.taskMediaKey()
           ? 'File loaded locally' : '';
         button.title = 'Speed mode: detaches the video from the audio, so the wave plays without waiting for the picture.' +
           (button.title ? `\n${button.title}` : '');

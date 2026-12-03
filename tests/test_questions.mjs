@@ -40,7 +40,7 @@ test('noteReason: why the transcription is missing, or nothing', () => {
   assert.equal(noteReason({ ...base, selected: false }), '');                       // no segment: no note
   assert.equal(noteReason({ ...base, transVisible: false, videoSkipped: true }), 'Video skipped: nothing to transcribe.');
   assert.equal(noteReason({ ...base, transVisible: false, segSkipped: true }), 'Segment skipped: no transcription needed.');
-  assert.equal(noteReason({ ...base, transVisible: false }), 'Transcription is asked only when the dialect is Libya.');
+  assert.equal(noteReason({ ...base, transVisible: false }), 'Transcription is asked only when the target dialect is selected.');
   assert.equal(noteReason({ ...base, videoSkipped: true, transVisible: false, selected: false }), 'Video skipped: nothing to transcribe.');
 });
 
@@ -50,7 +50,7 @@ test('sideNote: the right-column line for each left note', () => {
   assert.equal(sideNote(''), '');
   assert.equal(sideNote('Video skipped: nothing to transcribe.'), 'The wave, segments and questions are hidden while the whole video is skipped.');
   assert.equal(sideNote('Segment skipped: no transcription needed.'), 'Gender, dialect, transcription and code-switching are not asked for a skipped segment.');
-  assert.equal(sideNote('Transcription is asked only when the dialect is Libya.'), 'Micro-dialect, transcription and code-switching are asked only when the dialect is Libya.');
+  assert.equal(sideNote('Transcription is asked only when the target dialect is selected.'), 'Micro-dialect, transcription and code-switching are asked only when the target dialect is selected.');
 });
 
 test('clampSpeed: slider range 0.5-3 in 0.25 steps, bad input = 1', () => {

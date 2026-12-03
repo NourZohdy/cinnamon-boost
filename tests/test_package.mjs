@@ -12,7 +12,7 @@ const featureScripts = manifest.content_scripts.flatMap(script => script.js ?? [
 const icons = [16, 48, 128].map(size => `icons/icon${size}.png`);
 const guideImages = ['icons/logo.svg', ...icons.slice(0, 2), 'docs/images/screenshot.jpg'];
 for (const file of [
-  'manifest.json', 'update.cmd', 'docs/install.html', 'src/background.js',
+  'manifest.json', 'update.cmd', 'update.command', 'docs/install.html', 'src/background.js',
   'src/shared/settings.js', 'src/shared/update.js',
   'src/page/content.js', 'src/page/content.css', 'src/page/helpers.js', 'src/page/runtime.js',
   'src/popup/popup.html', 'src/popup/popup.js', 'src/popup/popup.css',
@@ -50,6 +50,9 @@ assert.equal(lock.packages[''].name, 'cinnamon-boost');
 const updater = read('update.cmd');
 assert.ok(updater.endsWith('\r\n') && !/[\r\n]/.test(updater.replaceAll('\r\n', '')));
 assert.ok(updater.includes(`https://github.com/NourZohdy/cinnamon-boost/releases/latest/download/${zipName}`));
+const unixUpdater = read('update.command');
+assert.ok(unixUpdater.startsWith('#!/bin/sh\n') && !unixUpdater.includes('\r'));
+assert.ok(unixUpdater.includes(`https://github.com/NourZohdy/cinnamon-boost/releases/latest/download/${zipName}`));
 const workflow = read('.github/workflows/release.yml');
 const releaseCommand = workflow.split(/\r?\n/).map(line => line.trim()).filter(line => line.startsWith('gh release create '));
 assert.deepEqual(releaseCommand, [
