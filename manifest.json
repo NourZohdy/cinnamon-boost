@@ -61,6 +61,8 @@
                                            "src/page/features/gestures.js",
                                            "src/page/features/overview.js",
                                            "src/page/features/keyboard.js",
+                                           "src/page/features/cutter.js",
+                                           "src/page/features/filter.js",
                                            "src/page/content.js"
                                        ],
                                 "world":  "MAIN",

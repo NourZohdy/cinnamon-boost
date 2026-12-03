@@ -70,10 +70,18 @@ function main() {
   }
   writeFileSync(join(unpacked, background), releaseWorker);
   rmSync(zip, { force: true });
-  const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
-  const result = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+  let result;
+  if (process.platform === 'win32') {
+    const tar = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    result = spawnSync(tar, ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+  } else {
+    result = spawnSync('zip', ['-rq', zip, '.'], { cwd: unpacked, stdio: 'inherit' });
+    if (result.error?.code === 'ENOENT') {
+      result = spawnSync('tar', ['-a', '-c', '-f', zip, '-C', unpacked, '.'], { stdio: 'inherit' });
+    }
+  }
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`tar failed (${result.signal ?? result.status})`);
+  if (result.status !== 0) throw new Error(`archive failed (${result.signal ?? result.status})`);
   console.log(`Cinnamon Boost ${manifest.version}: ${relative(directory, zip)} (${statSync(zip).size} bytes)`);
 }
 

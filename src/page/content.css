@@ -655,3 +655,86 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 .so-pager-position.so-pager-warn { background: var(--so-warn); }
 .so-pager-position.so-pager-warn::after { border-top-color: var(--so-warn); }
 @media (max-width: 780px) { .so-pager-nav { padding-inline: 6px; } .so-pager-blocks { grid-auto-columns: minmax(0, 52px); } }
+
+/* ---------- 9. live keyboard cutter & task-list quick filter (light + dark via --so-* tokens) ---------- */
+.so-cut-btn.so-cut-armed {
+  background: var(--so-err-bg);
+  color: var(--so-err);
+  border-color: var(--so-err);
+}
+.so-cut-badge {
+  display: inline-flex;
+  align-items: center;
+  height: var(--so-h-chip);
+  padding: 0 7px;
+  border-radius: var(--so-r-chip);
+  background: var(--so-err-bg);
+  color: var(--so-err);
+  border: 1px solid var(--so-err);
+  font-size: var(--so-fs-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.so-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--so-gap);
+  margin: 6px 12px;
+  padding: 6px 10px;
+  border-radius: var(--so-r-control);
+  background: var(--so-surface);
+  color: var(--so-ink);
+  border: 1px solid var(--so-line);
+  box-shadow: var(--so-shadow);
+  font-size: var(--so-fs-chip);
+}
+.so-filter-in {
+  flex: 1 1 220px;
+  min-width: 160px;
+  height: var(--so-h-control);
+  padding: 0 9px;
+  border-radius: var(--so-r-control);
+  border: 1px solid var(--so-line-strong);
+  background: var(--so-subtle);
+  color: var(--so-ink);
+  font-size: var(--so-fs-chip);
+}
+.so-filter-in:focus {
+  outline: 2px solid var(--so-focus);
+  outline-offset: 1px;
+}
+.so-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.so-filter-pill, .so-filter-clear {
+  height: var(--so-h-control);
+  padding: 0 10px;
+  border-radius: var(--so-r-chip);
+  border: 1px solid var(--so-line);
+  background: var(--so-subtle);
+  color: var(--so-ink-2);
+  font-size: var(--so-fs-chip);
+  font-weight: 600;
+  cursor: pointer;
+}
+.so-filter-pill:hover, .so-filter-clear:hover {
+  background: var(--so-subtle-2);
+}
+.so-filter-pill[aria-pressed="true"] {
+  background: var(--so-accent);
+  color: var(--so-on-tone);
+  border-color: var(--so-accent);
+}
+.so-filter-count {
+  color: var(--so-muted);
+  font-size: var(--so-fs-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.so-filter-hidden {
+  display: none !important;
+}

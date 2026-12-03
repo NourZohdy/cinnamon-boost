@@ -617,7 +617,36 @@ async function parallelFetchMedia(fetchFn, url, {
   return new Blob(parts, { type });
 }
 
-const helpers = { isAliveNode, liveHtx, parallelFetchMedia, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
+function cutActionForEvent(event, typing) {
+  if (typing || !event || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat || event.isComposing) {
+    return null;
+  }
+  const map = {
+    BracketLeft: 'in',
+    BracketRight: 'out',
+    KeyC: 'cut',
+    Escape: 'cancel',
+  };
+  return map[event.code] || null;
+}
+
+function matchesTaskFilter(task, query, statusFilter = 'all') {
+  const isDone = !!(task?.is_labeled || (task?.total_annotations > 0) || task?.completed);
+  if (statusFilter === 'todo' && isDone) return false;
+  if (statusFilter === 'done' && !isDone) return false;
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return true;
+  const fields = [
+    task?.id != null ? String(task.id) : '',
+    task?.source_id ?? task?.data?.source_id ?? '',
+    task?.file_name ?? task?.data?.file_name ?? '',
+    task?.relative_path ?? task?.data?.relative_path ?? '',
+    task?.rowText ?? '',
+  ];
+  return fields.some(f => String(f).toLowerCase().includes(q));
+}
+
+const helpers = { isAliveNode, liveHtx, parallelFetchMedia, cutActionForEvent, matchesTaskFilter, segmentShortcut, submitDecision, pageAt, isEchoSeek, installSeekFilter, skipTinySeeks, untie, retie, checkShape, mediaKey, isMediaType, captureBlob, hookResponse, reusePreloadedWaveform, swapWhenPaused, preferLocalMedia, cacheRequestUrl, keysToEvict, pickNextTask, zoomFactor, zoomAt, peaks, classifyHeader, flattenPath, isHotkey, readPref, writePref, fixedSlot, cardOf, noteReason, sideNote, clampSpeed, shortTime, lengthText, stepIndex, segmentState, pagerWindow, pagerStat, pagerAnnotation };
 if (typeof module !== 'undefined' && module.exports) module.exports = helpers;
 else Object.assign(window.CinnamonBoost ||= {}, { helpers: { ...helpers, svg, ICON, PAGER_CACHE_ICONS, CACHE_NAME, CACHE_MAX_FILES, isEditingField, pagerTime, processedSegmentResult, pageTime }, features: {} });
 })();
