@@ -114,7 +114,7 @@
           <kbd class="so-kbd">Y</kbd><span>Code-switching Yes (<kbd class="so-kbd">N</kbd> for No)</span>
           <kbd class="so-kbd">←</kbd><span>Prev task (<kbd class="so-kbd">→</kbd> Submit &amp; Next)</span>
         </div>
-        <div class="so-help-tip">Works in both English and Arabic keyboard layouts.</div>
+        <div class="so-help-tip">EN &amp; AR layouts · Guidelines: target ~30s · 1 speaker · no overlap · numbers in words · مثلاً</div>
       `;
       document.body.appendChild(helpPop);
       helpPop.querySelector('.so-help-x').addEventListener('click', () => { helpPop.hidden = true; });
@@ -402,8 +402,15 @@
           const nextE = formatTimestamp(reg.end);
           if (endIn.value !== nextE) endIn.value = nextE;
         }
-        const durText = `${Math.max(0, reg.end - reg.start).toFixed(2)}s`;
+        const dur = Math.max(0, reg.end - reg.start);
+        const durText = `${dur.toFixed(2)}s`;
         if (durEl.textContent !== durText) durEl.textContent = durText;
+        durEl.dataset.state = (dur < 1.0 || dur > 35) ? 'warn' : 'ok';
+        durEl.title = dur > 35
+          ? 'Long segment (> 35s) — guideline target is ~30s'
+          : dur < 1.0
+            ? 'Very short segment (< 1.0s)'
+            : 'Selected segment duration (target ~30s)';
       };
 
       const sync = () => {
@@ -548,7 +555,7 @@
       sync();
       ctx.scheduler.onTick(7, sync);
       ctx.scheduler.onFrame(4, syncLive);
-      return { handleAction, sync, syncLive, get markIn() { return markIn; }, toast, helpPop, overlay, editBar };
+      return { handleAction, sync, syncLive, get markIn() { return markIn; }, showToast, helpBtn, toast, helpPop, overlay, editBar };
     },
   };
 })();

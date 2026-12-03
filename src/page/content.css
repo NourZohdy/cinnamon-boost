@@ -967,14 +967,14 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
   background: var(--so-accent-soft);
 }
 .so-eb-split {
-  border-color: var(--so-danger-line);
+  border-color: color-mix(in srgb, var(--so-danger) 42%, transparent);
   color: var(--so-danger);
 }
 .so-eb-split:hover {
   background: var(--so-danger-soft);
 }
 .so-eb-del {
-  border-color: var(--so-danger-line);
+  border-color: color-mix(in srgb, var(--so-danger) 42%, transparent);
   color: var(--so-danger);
 }
 .so-eb-del:hover {
@@ -990,6 +990,11 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
   font-size: var(--so-fs-small);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.so-eb-dur[data-state="warn"] {
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: var(--so-ink);
+  border-color: color-mix(in srgb, #d97706 48%, transparent);
 }
 .so-eb-actions {
   margin-left: auto;

@@ -18,6 +18,7 @@ if (typeof module !== 'undefined' && module.exports) {
         ctx.toolbar.bar.insertBefore(ctx.sound.loopBtn, ctx.gestures ? ctx.toolbar.bar.lastElementChild : null);
         ctx.toolbar.bar.append(ctx.sound.speedSeg);
       }
+      if (ctx.cutter?.helpBtn) ctx.toolbar.bar.append(ctx.cutter.helpBtn);
       ctx.toolbar.bar.append(ctx.toolbar.nextChip);
       ctx.toolbar.setNext('idle', '');
       ctx.gestures?.syncTooltip();
