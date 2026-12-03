@@ -1,12 +1,17 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, fix/mobx-and-network-perf]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: pwsh
@@ -17,3 +22,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: npm run package
+      - name: Windows Chrome extension-load smoke test
+        if: matrix.os == 'windows-latest'
+        run: |
+          Expand-Archive -Path dist/cinnamon-boost.zip -DestinationPath dist/unpacked -Force
+          node scripts/smoke-chrome.mjs dist/unpacked

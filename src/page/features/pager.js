@@ -287,6 +287,12 @@
       nextChip.remove();
       if (!host) { pager.remove(); pagerKey=''; return; }
       if (host.lastElementChild!==pager) host.appendChild(pager);
+      // LS's Skip/Submit bar is position:fixed over the bottom of this column: reserve its height so the task
+      // chips sit above it (otherwise a chip click lands on Submit).
+      const fixedBar = document.querySelector('.lsf-wrapper_showingBottomBar .lsf-bottombar');
+      const reserve = fixedBar && getComputedStyle(fixedBar).position === 'fixed' ? Math.ceil(fixedBar.getBoundingClientRect().height) + 4 : 0;
+      const pad = reserve ? `${reserve}px` : '';
+      if (pager.style.paddingBottom !== pad) pager.style.paddingBottom = pad;
       const {tasks,id,near}=pagerTasks(), byId=new Map(tasks.map(t=>[t.id,t]));
       if (lastPagerTask !== id) {
         pagerDetails.delete(lastPagerTask);

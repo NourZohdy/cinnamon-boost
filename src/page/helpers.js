@@ -399,12 +399,12 @@ function cardOf(h3, stop) {
 function noteReason({selected, videoSkipped, segSkipped, transVisible}) {
   if (videoSkipped) return 'Video skipped: nothing to transcribe.';
   if (!selected || transVisible) return '';
-  return segSkipped ? 'Segment skipped: no transcription needed.' : 'Transcription is asked only when the dialect is Libya.';
+  return segSkipped ? 'Segment skipped: no transcription needed.' : 'Transcription is asked only when the target dialect is selected.';
 }
 const SIDE_NOTES = {
   'Video skipped: nothing to transcribe.': 'The wave, segments and questions are hidden while the whole video is skipped.',
   'Segment skipped: no transcription needed.': 'Gender, dialect, transcription and code-switching are not asked for a skipped segment.',
-  'Transcription is asked only when the dialect is Libya.': 'Micro-dialect, transcription and code-switching are asked only when the dialect is Libya.',
+  'Transcription is asked only when the target dialect is selected.': 'Micro-dialect, transcription and code-switching are asked only when the target dialect is selected.',
 };
 function sideNote(message) { return SIDE_NOTES[message] || ''; }
 function clampSpeed(v) { return Number.isFinite(v) ? Math.min(3, Math.max(0.5, Math.round(v * 4) / 4)) : 1; }

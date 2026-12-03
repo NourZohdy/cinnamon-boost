@@ -21,7 +21,7 @@ const hostile = 'https://github.com.evil.invalid/NourZohdy/cinnamon-boost/releas
 const available = { latest, newer: true, url: tagged };
 const hour = 60 * 60 * 1000;
 
-assert.equal(manifest.name, 'Cinnamon Boost');
+assert.match(manifest.name, /^Cinnamon Boost( \(Turbo\))?$/);   // the personal Turbo build is named 'Cinnamon Boost (Turbo)'
 assert.equal(manifest.homepage_url, 'https://github.com/NourZohdy/cinnamon-boost');
 assert.equal(UPDATE_KEY, 'cinnamonBoost.update');
 assert.equal(manifest.author, 'Nour Tammous');

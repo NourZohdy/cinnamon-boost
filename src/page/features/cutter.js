@@ -243,6 +243,12 @@
             inp.value = formatTimestamp(isStart ? reg.start : reg.end);
             return;
           }
+          // Reject (don't clamp) a time that would flip the segment: a typo must never silently shrink it to 0.05 s.
+          if (isStart ? parsed >= reg.end - 0.05 : parsed <= reg.start + 0.05) {
+            inp.value = formatTimestamp(isStart ? reg.start : reg.end);
+            showToast(isStart ? `⚠ Start must be before the end (${formatTimestamp(reg.end)})` : `⚠ End must be after the start (${formatTimestamp(reg.start)})`, 'warn');
+            return;
+          }
           if (isStart) applyBounds(parsed, reg.end, 'start');
           else applyBounds(reg.start, parsed, 'end');
         };

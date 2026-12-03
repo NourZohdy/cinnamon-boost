@@ -7,14 +7,26 @@
       if (!Number.isFinite(slot) || slots.has(slot)) throw new Error('Invalid or duplicate scheduler slot: ' + slot);
       slots.set(slot, fn);
     };
-    const run = slots => { beforePass(); [...slots.entries()].sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn()); };
+    // One failing slot (e.g. a Label Studio node destroyed mid task switch) must not skip the other slots or,
+    // in the frame loop, stop every later frame. Each distinct failure is reported once, not 30 times a second.
+    const reported = new Set();
+    const guard = (label, fn) => {
+      try { return fn(); } catch (err) {
+        const key = label + ':' + String(err?.message || err);
+        if (!reported.has(key)) { reported.add(key); console.warn('[Cinnamon Boost] ' + label + ' failed:', err); }
+      }
+    };
+    const run = (slots, kind) => {
+      guard(kind + ' refresh', beforePass);
+      [...slots.entries()].sort((a, b) => a[0] - b[0]).forEach(([slot, fn]) => guard(kind + ' slot ' + slot, fn));
+    };
     let started = false;
     return { onTick: register(tick), onPoll: register(poll), onFrame: register(frame), start() {
       if (started) throw new Error('Scheduler already started');
       started = true;
-      setInterval(() => run(tick), 500);
-      const loop = () => { if (!document.hidden && shouldRunFrame()) run(frame); setTimeout(() => requestAnimationFrame(loop), 33); };
-      loop(); run(poll); setInterval(() => run(poll), 1000);
+      setInterval(() => run(tick, 'tick'), 500);
+      const loop = () => { setTimeout(() => requestAnimationFrame(loop), 33); if (!document.hidden && guard('frame check', shouldRunFrame)) run(frame, 'frame'); };
+      loop(); run(poll, 'poll'); setInterval(() => run(poll, 'poll'), 1000);
     } };
   };
   ns.createContext = () => {

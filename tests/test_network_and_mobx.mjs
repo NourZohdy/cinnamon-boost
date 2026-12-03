@@ -61,43 +61,43 @@ await Promise.all([
 ]);
 assert.equal(upstreamCalls, 2);
 
-// Concurrent /api/tasks/<id> GETs are coalesced, and POST invalidates task cache
-await Promise.all([
-  fakeWin.fetch('/cinnamon/api/tasks/100199'),
-  fakeWin.fetch('/cinnamon/api/tasks/100199/'),
-]);
-assert.equal(upstreamCalls, 3);
-
-await fakeWin.fetch('/cinnamon/api/tasks/100199/annotations/', { method: 'POST', body: '{}' });
+// Tasks, projects, and users always pass straight through to nativeFetch (no stale data for admins/professors)
 await fakeWin.fetch('/cinnamon/api/tasks/100199');
-assert.equal(upstreamCalls, 5);
+await fakeWin.fetch('/cinnamon/api/tasks/100199');
+assert.equal(upstreamCalls, 4);
+
+// POST clears cached polling endpoints so subsequent GET hits upstream again
+await fakeWin.fetch('/cinnamon/tasks/100199/annotations/', { method: 'POST', body: '{}' });
+await fakeWin.fetch('/cinnamon/security/ui-policy');
+assert.equal(upstreamCalls, 6);
 
 // 403 on /api/dm/views is cached briefly to avoid retry storms
 const v1 = await fakeWin.fetch('/cinnamon/api/dm/views?tabID=0&project=18');
 const v2 = await fakeWin.fetch('/cinnamon/api/dm/views?tabID=0&project=18');
 assert.equal(v1.status, 403);
 assert.equal(v2.status, 403);
-assert.equal(upstreamCalls, 6);
+assert.equal(upstreamCalls, 7);
 
-// Multi-project / multi-country isolation: different project IDs must never share cached responses
+// Projects, users, and task lists always stay live
 await fakeWin.fetch('/cinnamon/api/projects/18');
 await fakeWin.fetch('/cinnamon/api/projects/18');
 await fakeWin.fetch('/cinnamon/api/projects/42');
-assert.equal(upstreamCalls, 8);
-
 await fakeWin.fetch('/cinnamon/api/users?project=18');
-await fakeWin.fetch('/cinnamon/api/users?project=42');
-assert.equal(upstreamCalls, 10);
-
 await fakeWin.fetch('/cinnamon/api/tasks?page=1&page_size=100&project=18&view=0');
-await fakeWin.fetch('/cinnamon/api/tasks?page=1&page_size=100&project=42&view=0');
 assert.equal(upstreamCalls, 12);
 
 // 3. declarativeNetRequest rules & packaging
 const directory = fileURLToPath(new URL('..', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
 const rules = JSON.parse(readFileSync(new URL('../src/rules.json', import.meta.url), 'utf8'));
-assert.equal(rules.length, 4);
+// The general build has 4 rules; Turbo adds vendor-cache redirects. Both must block Sentry and redirect the fonts.
+assert.equal(new Set(rules.map(r => r.id)).size, rules.length, 'rule ids must be unique');
+for (const filter of ['||o227124.ingest.sentry.io/', '||browser.sentry-cdn.com/']) {
+  assert.ok(rules.some(r => r.condition?.urlFilter === filter && r.action?.type === 'block'), `missing block rule for ${filter}`);
+}
+for (const font of ['Figtree-Regular.ttf', 'Figtree-SemiBold.ttf']) {
+  assert.ok(rules.some(r => r.condition?.urlFilter?.includes(`/static/fonts/${font}`) && r.action?.type === 'redirect'), `missing redirect for ${font}`);
+}
 const packagedFiles = buildFileList(directory, manifest);
 assert.ok(packagedFiles.includes('src/rules.json'));
 assert.ok(packagedFiles.includes('src/page/features/network.js'));
