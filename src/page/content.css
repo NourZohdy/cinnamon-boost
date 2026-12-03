@@ -967,18 +967,18 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
   background: var(--so-accent-soft);
 }
 .so-eb-split {
-  border-color: color-mix(in srgb, var(--so-danger) 42%, transparent);
-  color: var(--so-danger);
+  border-color: color-mix(in srgb, var(--so-err) 42%, transparent);
+  color: var(--so-err);
 }
 .so-eb-split:hover {
-  background: var(--so-danger-soft);
+  background: var(--so-err-bg);
 }
 .so-eb-del {
-  border-color: color-mix(in srgb, var(--so-danger) 42%, transparent);
-  color: var(--so-danger);
+  border-color: color-mix(in srgb, var(--so-err) 42%, transparent);
+  color: var(--so-err);
 }
 .so-eb-del:hover {
-  background: var(--so-danger);
+  background: var(--so-err);
   color: var(--so-on-tone);
 }
 .so-eb-dur {
@@ -992,9 +992,9 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
   font-variant-numeric: tabular-nums;
 }
 .so-eb-dur[data-state="warn"] {
-  background: color-mix(in srgb, #d97706 16%, transparent);
-  color: var(--so-ink);
-  border-color: color-mix(in srgb, #d97706 48%, transparent);
+  background: var(--so-warn-bg);
+  color: var(--so-warn);
+  border-color: color-mix(in srgb, var(--so-warn) 45%, transparent);
 }
 .so-eb-actions {
   margin-left: auto;
