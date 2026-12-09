@@ -229,13 +229,13 @@
     for (const char of String(seed)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
     return choices[hash % choices.length].replaceAll('{left}', String(Math.ceil(left)));
   }
-  const HOVER_LINES = { // famous-game nods (user request); short catchphrases, game named in brackets
-    legendary: ["👑 FATALITY! The other annotators never stood a chance. (Mortal Kombat)", "Victory Royale! Last annotator standing. (Fortnite)", "Winner winner, chicken dinner! 🍗 (PUBG)", "FUS RO DAH! You shouted the backlog away. (Skyrim)", "Praise the sun! ☀️ You beat the hardest boss: the queue. (Dark Souls)", "Thank you, Legend! But our backlog is in another castle. (Super Mario)"],
-    diamond: ["💎 It's dangerous to go alone — take {left} more min and claim the crown! (Zelda)", "Would you kindly annotate {left} more minutes? (BioShock)", "Do a barrel roll! 🛩️ Legendary is {left} min away. (Star Fox)", "The cake is not a lie: Legendary in {left} min. 🎂 (Portal)", "C-C-C-COMBO! Don't break it now. (Killer Instinct)"],
-    gold: ["🥇 Hadouken! Blast {left} min and Diamond is yours. (Street Fighter)", "Hey! Listen! Diamond is only {left} min away! 🧚 (Zelda)", "Leeroy Jenkiiins! Charge into the Diamond league! (World of Warcraft)", "You've been promoted to Gold — the Spartans would be proud. (Halo)", "Gotta annotate 'em all! {left} min to Diamond. (Pokémon)"],
-    silver: ["🥈 1-UP! Gold is {left} min away. (Super Mario)", "Stay a while and annotate… Gold is close. (Diablo)", "War never changes. But your rank just did. (Fallout)", "Need a dispenser here! ⚙️ Refill and push to Gold. (Team Fortress 2)", "Get over here! Gold is {left} min away. (Mortal Kombat)"],
-    bronze: ["🥉 Player one, press START! (Arcade)", "I used to be a slacker like you… then I took an annotation to the knee. (Skyrim)", "Wake up, Samurai. We have segments to annotate. (Cyberpunk 2077)", "Snake? SNAKE?! Don't quit now — {left} min to Silver! (Metal Gear Solid)", "Every hero starts in Pallet Town. {left} min to Silver. (Pokémon)"],
-    unranked: ["🎮 A wild annotator appeared! Press START. (Pokémon)", "Insert coin to continue… one segment will do. (Arcade)", "The adventure begins — your first segment unlocks the board. (Zelda)"],
+  const HOVER_LINES = { // famous-game nods; no game names (user request)
+    legendary: ["👑 FATALITY! The other annotators never stood a chance.", "Victory Royale! Last annotator standing.", "Winner winner, chicken dinner! 🍗", "FUS RO DAH! You shouted the backlog away.", "Praise the sun! ☀️ You beat the hardest boss: the queue.", "Thank you, Legend! But our backlog is in another castle."],
+    diamond: ["💎 It's dangerous to go alone — take {left} more min and claim the crown!", "Would you kindly annotate {left} more minutes?", "Do a barrel roll! 🛩️ Legendary is {left} min away.", "The cake is not a lie: Legendary in {left} min. 🎂", "C-C-C-COMBO! Don't break it now."],
+    gold: ["🥇 Hadouken! Blast {left} min and Diamond is yours.", "Hey! Listen! Diamond is only {left} min away! 🧚", "Leeroy Jenkiiins! Charge into the Diamond league!", "You've been promoted to Gold — the Spartans would be proud.", "Gotta annotate 'em all! {left} min to Diamond."],
+    silver: ["🥈 1-UP! Gold is {left} min away.", "Stay a while and annotate… Gold is close.", "War never changes. But your rank just did.", "Need a dispenser here! ⚙️ Refill and push to Gold.", "Get over here! Gold is {left} min away."],
+    bronze: ["🥉 Player one, press START!", "I used to be a slacker like you… then I took an annotation to the knee.", "Wake up, Samurai. We have segments to annotate.", "Snake? SNAKE?! Don't quit now — {left} min to Silver!", "Every hero starts in Pallet Town. {left} min to Silver."],
+    unranked: ["🎮 A wild annotator appeared! Press START.", "Insert coin to continue… one segment will do.", "The adventure begins — your first segment unlocks the board."],
   };
   function hoverLine(rank, random = Math.random, last = null) {
     const choices = (HOVER_LINES[rank.key] || HOVER_LINES.unranked).map(line => line.replaceAll('{left}', String(Math.ceil(rank.left))).replaceAll('{next}', rank.next?.name || ''));
