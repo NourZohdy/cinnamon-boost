@@ -14,7 +14,6 @@
                         "storage",
                         "unlimitedStorage"
                     ],
-    "host_permissions": ["https://annotation.dlnlp.ai/*"],
     "action":  {
                    "default_popup":  "src/popup/popup.html",
                    "default_title":  "Cinnamon Boost: settings",
@@ -32,6 +31,7 @@
                                 "matches":  [
                                                 "https://annotation.dlnlp.ai/*"
                                             ],
+                                "exclude_matches": ["https://annotation.dlnlp.ai/cinnamon/cb-report*"],
                                 "js":  [
                                            "src/shared/settings.js",
                                            "src/shared/update.js",
@@ -56,6 +56,7 @@
                                 "matches":  [
                                                 "https://annotation.dlnlp.ai/*"
                                             ],
+                                "exclude_matches": ["https://annotation.dlnlp.ai/cinnamon/cb-report*"],
                                 "js":  [
                                            "src/background.js"
                                        ],
@@ -63,6 +64,12 @@
                                             "src/page/content.css"
                                         ],
                                 "run_at":  "document_start"
+                            },
+                            {
+                                "matches": ["https://annotation.dlnlp.ai/cinnamon/cb-report*"],
+                                "js": ["src/report/analyze.js", "src/report/api.js", "src/report/report.js"],
+                                "css": ["src/report/report.css"],
+                                "run_at": "document_start"
                             }
                         ]
 }

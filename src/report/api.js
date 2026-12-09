@@ -7,7 +7,7 @@
       try {
         let response;
         try { response = await fetcher(base + path, { credentials: 'include', cache: 'no-store' }); }
-        catch (error) { if (error?.kind === 'notab') throw error; throw { kind: 'network' }; }
+        catch (_) { throw { kind: 'network' }; }
         if (response.status === 401 || /\/user\/login|\/login(?:[/?]|$)/i.test(response.url || '') || /text\/html/i.test(response.headers?.get('content-type') || '')) throw { kind: 'login' };
         if (response.status === 403) throw { kind: 'denied', project };
         if (!response.ok) throw { kind: 'network' };
@@ -28,7 +28,7 @@
     async function listTasks(project, onPage = () => {}) {
       let page = 1, all = [];
       while (true) {
-        const data = await request(`/api/tasks?project=${encodeURIComponent(project)}&page_size=100&page=${page++}`, project);
+        const data = await request(`/api/tasks?project=${encodeURIComponent(project)}&page_size=100&page=${page++}&include=id,updated_at,total_annotations,cancelled_annotations`, project); // LIVE: 10 KB / ~1 s per page instead of 109 KB / 5-10 s
         const items = Array.isArray(data) ? data : (data.tasks || data.results);
         if (!Array.isArray(items)) throw { kind: 'network' };
         const compact = items.map(({ id, project: taskProject, updated_at, total_annotations, cancelled_annotations }) => ({ id, project: taskProject ?? project, updated_at, total_annotations, cancelled_annotations }));

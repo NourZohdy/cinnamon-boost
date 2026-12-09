@@ -1,27 +1,21 @@
 ﻿(() => {
+  window.stop();
+  document.documentElement.className = 'cbr';
+  document.documentElement.lang = 'en';
+  document.documentElement.innerHTML = `
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team report</title></head>
+<body>
+<header><div class="bar"><div class="brand"><span class="dot"></span>Team report</div><span id="project-count" class="meta"></span><span class="sp"></span><button id="refresh" class="btn pri" type="button" hidden>Refresh</button><button id="change" class="link" type="button" hidden>Change projects</button></div><div id="progress" class="prog meta" role="status" hidden></div></header>
+<main class="wrap"><section id="setup" class="setup" hidden><h1>Choose projects</h1><p class="meta">Select the projects to include in your team report.</p><div id="projects" class="plist"></div><button id="load" class="btn pri" type="button">Load report</button></section><section id="error" class="card" role="alert" hidden><p id="error-message"></p><button id="retry" class="btn" type="button">Refresh</button></section><section id="report" class="card" hidden><h2>Members</h2><div class="scroll"><table><thead><tr><th>Annotator</th><th class="num">Minutes</th><th class="num">Tasks</th><th class="num">Segments</th></tr></thead><tbody id="members"></tbody></table></div><p id="empty" class="meta" hidden>No annotations found.</p></section></main>
+</body>`;
   const KEY = 'cinnamonBoost.report.team';
-  async function tabFetch(url) {
-    let tabs, reply;
-    try {
-      tabs = await chrome.tabs.query({ url: 'https://annotation.dlnlp.ai/*' });
-      tabs.sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || (b.lastAccessed || 0) - (a.lastAccessed || 0));
-      if (!tabs.length) throw { kind: 'notab' };
-      reply = await chrome.tabs.sendMessage(tabs[0].id, { type: 'cb-report-fetch', url });
-    } catch (_) { throw { kind: 'notab' }; }
-    if (!reply) throw { kind: 'notab' };
-    if (reply.error) throw { kind: 'network' };
-    return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, url: reply.url,
-      headers: { get: name => name.toLowerCase() === 'content-type' ? reply.contentType : null },
-      json: async () => JSON.parse(reply.text) };
-  }
-  const api = globalThis.CinnamonBoost.reportApi.createApi({ fetch: tabFetch });
+  const api = globalThis.CinnamonBoost.reportApi.createApi();
   const analyze = globalThis.CinnamonBoost.reportAnalyze;
   const el = id => document.getElementById(id);
   let selection = [], projects = [], busy = false, setupMode = false;
   function showError(error) {
     const project = projects.find(p => String(p.id) === String(error.project));
-    el('open-ls').hidden = error.kind !== 'notab';
-    el('error-message').textContent = error.kind === 'notab' ? 'Open Label Studio in a tab (and log in), then click Refresh. If it is already open, refresh that tab first (needed after a Boost update).' : error.kind === 'login' ? 'Log in to Label Studio in this browser, then click Refresh.' : error.kind === 'denied' ? `Your account can't read all tasks of ${project?.title || error.project || 'this project'}.` : "Couldn't reach Label Studio. Try again.";
+    el('error-message').textContent = error.kind === 'login' ? 'Log in to Label Studio in this browser, then click Refresh.' : error.kind === 'denied' ? `Your account can't read all tasks of ${project?.title || error.project || 'this project'}.` : "Couldn't reach Label Studio. Try again.";
     el('error').hidden = false; el('progress').hidden = true;
   }
   function header() {
@@ -57,7 +51,8 @@
     setupMode = false; busy = true; header(); el('setup').hidden = true; el('error').hidden = true; el('report').hidden = true; el('progress').hidden = false; el('progress').textContent = 'Reading 0 / 0 tasks';
     try {
       projects = await api.projects();
-      const lists = await Promise.all(selection.map(id => api.listTasks(id)));
+      let listed = 0;
+      const lists = await Promise.all(selection.map(id => api.listTasks(id, page => { listed += page.length; el('progress').textContent = `Listing tasks: ${listed}`; })));
       const tasks = lists.flat().filter(t => Number(t.total_annotations || 0) + Number(t.cancelled_annotations || 0) > 0);
       let done = 0; el('progress').textContent = `Reading 0 / ${tasks.length} tasks`;
       const details = await Promise.all(tasks.map(async task => { const detail = await api.taskDetail(task.id, task.project); done++; el('progress').textContent = `Reading ${done} / ${tasks.length} tasks`; return { ...detail, project: detail.project ?? task.project }; }));
@@ -70,7 +65,6 @@
     if (!ids.length) { el('error-message').textContent = 'Choose at least one project.'; el('error').hidden = false; return; }
     try { await chrome.storage.local.set({ [KEY]: ids }); selection = ids; await pull(); } catch (error) { showError(error); }
   };
-  el('open-ls').onclick = () => chrome.tabs.create({ url: 'https://annotation.dlnlp.ai/cinnamon/projects/' });
   el('change').onclick = choose; el('refresh').onclick = pull; el('retry').onclick = () => setupMode ? choose() : pull();
   chrome.storage.local.get(KEY).then(data => { selection = Array.isArray(data[KEY]) ? data[KEY] : []; if (selection.length) pull(); else choose(); }).catch(showError);
 })();
