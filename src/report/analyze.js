@@ -38,7 +38,39 @@
     }
     return [...users.values()].map(row => ({ ...row, tasks: row.tasks.size })).sort((a, b) => b.minutes - a.minutes);
   }
-  const api = { flatten, members };
+  const DEFAULT_RULES = { minSec: 1.5, maxSec: 30, minWords: 3 };
+  function quality(records, rules = DEFAULT_RULES) {
+    const members = {}, flags = [];
+    for (const record of records) {
+      const key = String(record.userId);
+      if (!Object.hasOwn(members, key)) members[key] = { segments: 0, clean: 0, cleanPct: null, counts: { blank: 0, short: 0, long: 0, words: 0, labels: 0, empty: 0 } };
+      const row = members[key];
+      if (record.videoSkipped) continue;
+      const add = (segment, problem, detail) => {
+        row.counts[problem]++;
+        flags.push({ taskId: record.taskId, project: record.project, annotationId: record.annotationId, userId: record.userId, userName: record.userName, segmentId: segment?.id ?? null, start: segment?.start ?? null, end: segment?.end ?? null, problem, detail });
+      };
+      if (!record.segments.length) { add(null, 'empty', 'no segments, not skipped'); continue; }
+      for (const segment of record.segments) {
+        if (segment.skipped) continue;
+        row.segments++;
+        let problems = 0;
+        const flag = (problem, detail) => { problems++; add(segment, problem, detail); };
+        const text = String(segment.transcription ?? '').trim();
+        if (!text) flag('blank', 'no text');
+        const duration = segment.start != null && segment.end != null ? Number(segment.end) - Number(segment.start) : NaN;
+        if (Number.isFinite(duration) && duration < rules.minSec) flag('short', duration.toFixed(2) + ' s');
+        if (Number.isFinite(duration) && duration > rules.maxSec) flag('long', duration.toFixed(2) + ' s');
+        if (text && text.split(/\s+/).length < rules.minWords) flag('words', text);
+        const missing = ['gender', 'country', 'micro_dialect', 'has_code_switch'].filter(name => !String(segment[name] ?? '').trim());
+        if (missing.length) flag('labels', missing.join(', '));
+        if (!problems) row.clean++;
+      }
+    }
+    for (const row of Object.values(members)) row.cleanPct = row.segments ? 100 * row.clean / row.segments : null;
+    return { members, flags };
+  }
+  const api = { flatten, members, quality, DEFAULT_RULES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();
