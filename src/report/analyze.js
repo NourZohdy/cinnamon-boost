@@ -9,7 +9,7 @@
         const value = r.value || {};
         if (r.type === 'labels' || (r.from_name || '').startsWith('segment_')) {
           if (!r.id) continue;
-          if (!grouped.has(r.id)) grouped.set(r.id, { id: r.id, start: null, end: null, transcription: '', gender: '', country: '', micro_dialect: '', has_code_switch: '', skipped: false });
+          if (!grouped.has(r.id)) grouped.set(r.id, { id: r.id, start: null, end: null, transcription: '', gender: '', country: '', micro_dialect: '', has_code_switch: '', code_switch_language: '', code_switch_language_other: '', skipped: false });
           const segment = grouped.get(r.id);
           if (r.type === 'labels') { segment.start = value.start ?? null; segment.end = value.end ?? null; }
           else {
@@ -151,6 +151,33 @@
     }
     return [...totals].map(([name, value]) => ({ name, minutes: value, target: dialectTarget(name, targets) })).sort((a, b) => b.minutes - a.minutes);
   }
+  function targetText(minutes, target) {
+    const format = m => { const n = Math.round(m); return n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`; };
+    if (!target || !target.final) return format(minutes);
+    if (minutes >= target.final) return `${format(minutes)} ✓`;
+    return `${format(minutes)} / ${format(minutes < target.min ? target.min : target.final)}`;
+  }
+  function codeSwitch(records) {
+    const hasLanguages = records.some(record => record.segments.some(segment => Object.hasOwn(segment, 'code_switch_language')));
+    const totals = new Map();
+    for (const record of latestTasks(records)) {
+      if (record.videoSkipped) continue;
+      for (const segment of record.segments) {
+        if (skipKind(segment) || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end))) continue;
+        const name = String(segment.micro_dialect || '').trim();
+        if (!/\([A-Z]{2,5}\)\s*$/.test(name)) continue;
+        const duration = (Number(segment.end) - Number(segment.start)) / 60;
+        if (!totals.has(name)) totals.set(name, { name, minutes: 0, csMinutes: 0, languages: new Map() });
+        const row = totals.get(name); row.minutes += duration;
+        if (String(segment.has_code_switch || '').trim().toLowerCase() !== 'yes') continue;
+        row.csMinutes += duration;
+        const languages = hasLanguages ? String(segment.code_switch_language || '').split(';').map(value => value.trim()).filter(Boolean) : ['Language not read yet'];
+        if (!languages.length) languages.push('Unknown language');
+        for (const language of languages) row.languages.set(language, (row.languages.get(language) || 0) + duration / languages.length);
+      }
+    }
+    return [...totals.values()].map(row => ({ ...row, languages: [...row.languages].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes) })).sort((a, b) => b.minutes - a.minutes);
+  }
   function daily(records, now) {
     const days = [], map = new Map();
     for (let i = 13; i >= 0; i--) {
@@ -197,7 +224,7 @@
     }
     return palette[preferredSlot(id)];
   }
-  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget };
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget, targetText, codeSwitch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();

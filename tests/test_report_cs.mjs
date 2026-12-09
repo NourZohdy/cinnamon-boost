@@ -1,0 +1,14 @@
+﻿import assert from 'node:assert/strict';
+import analyze from '../src/report/analyze.js';
+const dialect = 'Fezzani Arabic (FA)';
+const segment = (language, duration = 60, extra = {}) => ({ start: 0, end: duration, micro_dialect: dialect, has_code_switch: 'Yes', code_switch_language: language, ...extra });
+const rec = (id, updatedAt, segments, extra = {}) => ({ taskId: id, project: 1, userId: 7, userName: 'A', updatedAt, segments, ...extra });
+const records = [rec(1, '2026-01-01', [segment('Spanish', 180)]), rec(1, '2026-01-02', [segment('English; French', 120), segment('', 60), segment('Turkish', 60, { country: 'MSA (Skip)' }), segment('German', 60, { skipped: true }), segment('', 60, { has_code_switch: 'No' })]), rec(2, '2026-01-02', [segment('English', 60), segment('French', 60, { micro_dialect: 'Cannot determine' })])];
+const rows = analyze.codeSwitch(records); assert.equal(rows.length, 1); assert.equal(rows[0].minutes, 5); assert.equal(rows[0].csMinutes, 4);
+assert.deepEqual(rows[0].languages, [{ name: 'English', minutes: 2 }, { name: 'French', minutes: 1 }, { name: 'Unknown language', minutes: 1 }]);
+const flat = analyze.flatten({ id: 1, annotations: [{ id: 2, completed_by: 3, result: [{ id: 'a', type: 'labels', value: { start: 0, end: 1 } }, { id: 'a', from_name: 'segment_code_switch_language', value: { choices: ['English', 'French'] } }] }] });
+assert.equal(flat[0].segments[0].code_switch_language, 'English; French');
+assert.equal(analyze.targetText(135, { min: 180, final: 360 }), '2 h 15 min / 3 h');
+assert.equal(analyze.targetText(250, { min: 180, final: 360 }), '4 h 10 min / 6 h');
+assert.equal(analyze.targetText(380, { min: 180, final: 360 }), '6 h 20 min ✓');
+console.log('report code-switch analysis tests passed');
