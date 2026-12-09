@@ -20,7 +20,8 @@
           }
         } else if (r.from_name) top[r.from_name] = value.choices ? value.choices.join('; ') : value.text ? value.text.join(' / ') : '';
       }
-      return { taskId: task.id, project: task.project, annotationId: a.id, userId, userName, createdAt: a.created_at, updatedAt: a.updated_at, leadTime: a.lead_time, videoSkipped: Boolean(top.video_skip_toggle), skipReason: top.skip_reason || '', segments: [...grouped.values()] };
+      const segments = [...grouped.values()].map(segment => ({ ...segment, skipKind: skipKind(segment), skipped: !!skipKind(segment) }));
+      return { taskId: task.id, project: task.project, annotationId: a.id, userId, userName, createdAt: a.created_at, updatedAt: a.updated_at, leadTime: a.lead_time, videoSkipped: Boolean(top.video_skip_toggle), skipReason: top.skip_reason || '', segments };
     });
   }
   function members(records) {
@@ -31,7 +32,7 @@
       row.tasks.add(`${record.project}:${record.taskId}`);
       if (record.videoSkipped) continue;
       for (const s of record.segments) {
-        if (s.skipped) continue;
+        if (skipKind(s)) continue;
         row.segments++;
         if (s.start != null && s.end != null && Number.isFinite(Number(s.start)) && Number.isFinite(Number(s.end))) row.minutes += (Number(s.end) - Number(s.start)) / 60;
       }
@@ -52,7 +53,7 @@
       };
       if (!record.segments.length) { add(null, 'empty', 'no segments, not skipped'); continue; }
       for (const segment of record.segments) {
-        if (segment.skipped) continue;
+        if (skipKind(segment)) continue;
         row.segments++;
         let problems = 0;
         const flag = (problem, detail) => { problems++; add(segment, problem, detail); };
@@ -99,7 +100,7 @@
   }
   function minutes(record) {
     if (record.videoSkipped) return 0;
-    return record.segments.reduce((sum, segment) => segment.skipped || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end)) ? sum : sum + (Number(segment.end) - Number(segment.start)) / 60, 0);
+    return record.segments.reduce((sum, segment) => skipKind(segment) || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end)) ? sum : sum + (Number(segment.end) - Number(segment.start)) / 60, 0);
   }
   function activity(records, now, settings = DEFAULT_SETTINGS) {
     const start = weekStart(now, settings.week), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()), rows = {};
@@ -111,18 +112,44 @@
     }
     return { members: rows, minutes: Object.values(rows).reduce((sum, row) => sum + row.week, 0), target: settings.teamWeekMin ?? Object.keys(rows).length * settings.personWeekMin, start, next: nextWeekStart(now, settings.week) };
   }
-  function dialects(records, targets = {}) {
-    const latest = new Map(), totals = new Map();
+  function skipKind(segment) {
+    const country = String(segment.country || '');
+    if (/\(skip\)/i.test(country)) return country.replace(/\s*\(skip\)/ig, '').trim() || 'Skipped';
+    return segment.skipped ? 'Skipped' : '';
+  }
+  function dialectTarget(name, targets = {}) {
+    if (!/\([A-Z]{2,5}\)\s*$/.test(name)) return null;
+    const target = targets[name];
+    if (typeof target === 'number') return { min: target, final: target * 2 };
+    return target && typeof target === 'object' ? { min: target.min, final: target.final } : { min: 180, final: 360 };
+  }
+  function latestTasks(records) {
+    const latest = new Map();
     for (const r of records) { const key = String(r.project) + ':' + String(r.taskId), old = latest.get(key); if (!old || (Date.parse(r.updatedAt) || 0) > (Date.parse(old.updatedAt) || 0)) latest.set(key, r); }
-    for (const record of latest.values()) {
+    return latest.values();
+  }
+  function skippedSpeech(records) {
+    const totals = new Map();
+    for (const record of latestTasks(records)) {
       if (record.videoSkipped) continue;
       for (const segment of record.segments) {
-        if (segment.skipped || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end))) continue;
+        if (!/\(skip\)/i.test(String(segment.country || '')) || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end))) continue;
+        const name = skipKind(segment); totals.set(name, (totals.get(name) || 0) + (Number(segment.end) - Number(segment.start)) / 60);
+      }
+    }
+    return [...totals].map(([name, minutes]) => ({ name, minutes })).sort((a, b) => b.minutes - a.minutes);
+  }
+  function dialects(records, targets = {}) {
+    const totals = new Map();
+    for (const record of latestTasks(records)) {
+      if (record.videoSkipped) continue;
+      for (const segment of record.segments) {
+        if (skipKind(segment) || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end))) continue;
         const name = String(segment.micro_dialect || '').trim() || 'Unknown';
         totals.set(name, (totals.get(name) || 0) + (Number(segment.end) - Number(segment.start)) / 60);
       }
     }
-    return [...totals].map(([name, value]) => ({ name, minutes: value, target: name === 'Unknown' ? 0 : (targets[name] ?? 180) })).sort((a, b) => b.minutes - a.minutes);
+    return [...totals].map(([name, value]) => ({ name, minutes: value, target: dialectTarget(name, targets) })).sort((a, b) => b.minutes - a.minutes);
   }
   function daily(records, now) {
     const days = [], map = new Map();
@@ -150,16 +177,27 @@
     const words = text.split(/[\s._-]+/u).filter(Boolean);
     return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : Array.from(words[0] || '').slice(0, 2).join('')).toLocaleUpperCase();
   }
-  const palette = ['#8a3518', '#235b75', '#49641b', '#7c265c', '#765013', '#55427f', '#17645b', '#803d36'];
-  // ids = every member id in the report: colours are handed out in id order, so up to 8 members never share one (LIVE: hashing gave 2 pairs of 6 the same colour).
-  function memberColor(id, ids) {
-    const order = ids ? [...new Set(ids.map(String))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })) : [];
-    if (order.includes(String(id))) return palette[order.indexOf(String(id)) % palette.length];
+  const palette = ['#e4572e', '#087eab', '#75a522', '#bf4085', '#d99100', '#8757c9', '#12a18f', '#ce4c54', '#378ada', '#a4771c', '#4eaa67', '#d34ba7'];
+  function preferredSlot(id) {
+    if (/^\d+$/.test(String(id))) return Number(BigInt(String(id)) % BigInt(palette.length));
     let hash = 0;
     for (const char of String(id)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
-    return palette[hash % palette.length];
+    return hash % palette.length;
   }
-  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor };
+  // Each member prefers the colour of their user id; when ids clash (LIVE: 3 of 6 Libya members shared one) the later id
+  // in id order takes the next free colour. Same members -> same colours for every lead; up to 12 members never share.
+  function memberColor(id, ids) {
+    if (!ids) return palette[preferredSlot(id)];
+    const order = [...new Set([...ids, id].map(String))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })), used = new Set();
+    for (const member of order) {
+      let slot = preferredSlot(member);
+      for (let i = 0; i < palette.length && used.has(slot); i++) slot = (slot + 1) % palette.length;
+      used.add(slot);
+      if (member === String(id)) return palette[slot];
+    }
+    return palette[preferredSlot(id)];
+  }
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();

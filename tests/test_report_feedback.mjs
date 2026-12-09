@@ -1,0 +1,20 @@
+﻿import assert from 'node:assert/strict';
+import a from '../src/report/analyze.js';
+const skip = { id: 'x', start: 0, end: 60, country: 'MSA (Skip)', transcription: '' };
+const toggle = { id: 'y', start: 0, end: 60, skipped: true };
+const r = { taskId: 5, project: 2, userId: 1, userName: 'A', createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z', segments: [skip, toggle] };
+assert.equal(a.members([r])[0].minutes, 0); assert.equal(a.members([r])[0].segments, 0);
+assert.equal(a.quality([r]).flags.length, 0); assert.equal(a.quality([r]).members[1].cleanPct, null);
+assert.equal(a.activity([r], new Date('2026-12-10T12:00:00Z')).minutes, 0); assert.equal(a.daily([r], new Date('2026-12-10T12:00:00Z')).at(-1).total, 0);
+assert.equal(a.dialects([r]).length, 0); assert.deepEqual(a.skippedSpeech([r]), [{ name: 'MSA', minutes: 1 }]);
+assert.equal(a.skipKind(skip), 'MSA'); assert.equal(a.skipKind(toggle), 'Skipped');
+assert.deepEqual(a.dialectTarget('Fezzani Arabic (FA)', {}), { min: 180, final: 360 });
+for (const name of ['White dialect', 'Cannot determine', 'Unknown']) assert.equal(a.dialectTarget(name, {}), null);
+assert.deepEqual(a.dialectTarget('Fezzani Arabic (FA)', { 'Fezzani Arabic (FA)': 100 }), { min: 100, final: 200 });
+assert.equal(new Set(Array.from({ length: 12 }, (_, i) => a.memberColor(i + 1))).size, 12);
+assert.equal(a.memberColor(7, [1, 7]), a.memberColor(7, [2, 3, 7]));
+console.log('report feedback analysis passed');
+
+const clash = [5, 17, 29, 41, 8, 20];
+assert.equal(new Set(clash.map(id => a.memberColor(id, clash))).size, clash.length);
+assert.equal(a.memberColor(17, clash), a.memberColor(17, [...clash].reverse()));

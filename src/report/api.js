@@ -17,10 +17,10 @@
       } finally { active--; pump(); }
     }
     function pump() { while (active < 3 && queue.length) { active++; queue.shift()(); } }
-    async function projects() {
+    async function projects(signal) {
       let page = 1, all = [];
       while (true) {
-        const data = await request(`/api/projects?page_size=100&page=${page++}`);
+        const data = await request(`/api/projects?page_size=100&page=${page++}`, undefined, signal);
         const items = Array.isArray(data) ? data : data.results;
         if (!Array.isArray(items)) throw { kind: 'network' };
         all.push(...items);
@@ -34,12 +34,12 @@
         const items = Array.isArray(data) ? data : (data.tasks || data.results);
         if (!Array.isArray(items)) throw { kind: 'network' };
         const compact = items.map(({ id, project: taskProject, updated_at, total_annotations, cancelled_annotations }) => ({ id, project: taskProject ?? project, updated_at, total_annotations, cancelled_annotations }));
-        all.push(...compact); onPage(compact);
+        all.push(...compact); onPage(compact, Number.isFinite(data.total) ? data.total : null);
         // LIVE: a page past the end answers 404 'Invalid page', so stop at total when the server gives it.
         if (items.length < 100 || (Number.isFinite(data.total) && all.length >= data.total)) return all;
       }
     }
-    return { base, whoami: () => request('/api/current-user/whoami'), projects, listTasks, taskDetail: (id, project, signal) => request(`/api/tasks/${encodeURIComponent(id)}`, project, signal) };
+    return { base, whoami: signal => request('/api/current-user/whoami', undefined, signal), projects, listTasks, taskDetail: (id, project, signal) => request(`/api/tasks/${encodeURIComponent(id)}`, project, signal) };
   }
   const api = { createApi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

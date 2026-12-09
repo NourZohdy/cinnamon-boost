@@ -6,9 +6,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team report</title></head>
 <body>
 <header><div class="bar"><div class="brand"><span class="dot"></span>Team report</div><span id="project-count" class="meta"></span><span id="last-refresh" class="meta"></span><span class="sp"></span><button id="refresh" class="btn pri" type="button" hidden>Refresh</button><button id="deep-refresh" class="btn" type="button" title="Read every task again" hidden>Deep refresh</button><button id="change" class="link" type="button" hidden>Settings</button></div><div class="prog"><span id="progress" class="meta" role="status" hidden></span><span id="progress-track" class="progress-track" hidden><i id="progress-fill"></i></span> <button id="cancel" class="btn" type="button" hidden>Cancel</button></div></header>
-<main class="wrap"><section id="setup" class="setup" hidden><h1>Settings</h1><label for="team-name">Team name</label><input id="team-name" type="text"><label>Projects</label><div id="projects" class="plist"></div><div class="row3"><label>Minimum segment seconds<input id="rule-min" type="number" min="0" step="any"></label><label>Maximum segment seconds<input id="rule-max" type="number" min="0" step="any"></label><label>Minimum words<input id="rule-words" type="number" min="0" step="1"></label></div><div class="row3"><label>Week starts<select id="week-day"></select></label><label>Time<input id="week-time" type="time"></label><label>Time zone<select id="week-zone"></select></label></div><div class="row3"><label>Minutes per person per week<input id="person-target" type="number" min="0" step="any"></label><label>Team weekly minutes<input id="team-target" type="number" min="0" step="any" placeholder="members × per person"></label></div><label>Micro-dialect targets (minutes)</label><div id="dialect-inputs" class="dt"></div><div class="setup-actions"><button id="load" class="btn pri" type="button">Save and refresh</button> <button id="setup-cancel" class="btn" type="button">Cancel</button></div></section><section id="error" class="card" role="alert" hidden><p id="error-message"></p><button id="retry" class="btn" type="button">Refresh</button></section><div id="skeleton" class="skeleton" aria-label="Loading report" hidden><div class="kpis"><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div></div><div class="card skeleton-table"></div></div><div id="report" hidden>
+<main class="wrap"><section id="setup" class="setup" hidden><button id="setup-back" class="link" type="button">Back to report</button><h1>Settings</h1><label for="team-name">Team name</label><input id="team-name" type="text"><label>Projects</label><div id="projects" class="plist"></div><div class="row3"><label>Minimum segment seconds<input id="rule-min" type="number" min="0" step="any"></label><label>Maximum segment seconds<input id="rule-max" type="number" min="0" step="any"></label><label>Minimum words<input id="rule-words" type="number" min="0" step="1"></label></div><div class="row3"><label>Week starts<select id="week-day"></select></label><label>Time<input id="week-time" type="time"></label><label>Time zone<select id="week-zone"></select></label></div><div class="row3"><label>Minutes per person per week<input id="person-target" type="number" min="0" step="any"></label><label>Team weekly minutes<input id="team-target" type="number" min="0" step="any" placeholder="members × per person"></label></div><label>Micro-dialect targets (minutes)</label><div id="dialect-inputs" class="dt"></div><div class="setup-actions"><button id="load" class="btn pri" type="button">Save and refresh</button> <button id="setup-cancel" class="btn" type="button">Cancel</button></div></section><section id="error" class="card" role="alert" hidden><p id="error-message"></p><button id="retry" class="btn" type="button">Refresh</button></section><div id="build-card" class="card build-card" hidden><h2>Building your team report</h2><p id="build-listing">Listing tasks 0 / 0</p><p id="build-reading">Reading tasks 0 / 0</p><progress id="build-progress" max="100" value="0"></progress><button id="build-cancel" class="btn" type="button">Cancel</button></div><div id="deep-dialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="deep-title" hidden><div class="card dialog"><h2 id="deep-title">Deep refresh</h2><p id="deep-message"></p><button id="deep-start" class="btn pri" type="button">Start deep refresh</button> <button id="deep-cancel" class="btn" type="button">Cancel</button></div></div><div id="skeleton" class="skeleton" aria-label="Loading report" hidden><div class="kpis"><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div></div><div class="card skeleton-table"></div></div><div id="report" hidden>
 <section class="kpis"><div class="card kpi"><div class="v" id="kpi-minutes"></div><div class="l">Transcribed speech</div><div class="kpi-sub" id="kpi-segments"></div></div><div class="card kpi"><div class="v" id="kpi-tasks"></div><div class="l">Tasks submitted</div><div class="kpi-sub" id="kpi-members"></div></div><div class="card kpi"><div class="v" id="kpi-clean"></div><div class="l">Clean segments (rule checks)</div><span class="track kpi-clean-track"><i id="kpi-clean-bar"></i></span></div><div class="card kpi"><div class="v bad" id="kpi-flags"></div><div class="l">Flags</div><div class="kpi-sub" id="kpi-flag-tasks"></div></div></section>
-<section class="card wk"><b>Team this week</b><span class="track"><i id="week-bar"></i></span><span id="week-total" class="n"></span><span id="week-reset" class="meta"></span></section><div class="grid2"><section class="card"><h2>Micro-dialect targets</h2><div id="dialects"></div><div class="note">Each task counts once (latest annotation)</div></section><section class="card"><h2>Minutes per day</h2><div id="legend" class="legend"></div><div id="daily-chart" class="fig"></div></section></div><section class="card report-card"><h2>Members</h2><div class="scroll"><table><thead><tr><th>Annotator</th><th class="num">Minutes</th><th class="num">Today</th><th class="num" id="week-heading">This week / 60</th><th class="num">Tasks</th><th class="num">Segments</th><th class="num">Clean</th><th class="num">Blank</th><th class="num">Too short</th><th class="num">Too long</th><th class="num">Few words</th><th class="num">Missing labels</th><th class="num">Empty tasks</th></tr></thead><tbody id="members"></tbody></table></div><p id="empty" class="meta" hidden>No annotations in these projects yet</p><div class="note">Clean = segments passing all rule checks ÷ segments. It does not measure transcription accuracy.</div></section>
+<section class="card wk"><b>Team this week</b><span class="track"><i id="week-bar"></i></span><span id="week-total" class="n"></span><span id="week-reset" class="meta"></span></section><div class="grid2"><section class="card"><h2>Micro-dialect targets</h2><div id="dialects"></div><h3>Skipped speech</h3><div id="skipped-speech"></div><div class="note">Each task counts once (latest annotation)</div></section><section class="card"><h2>Minutes per day</h2><div id="legend" class="legend"></div><div id="daily-chart" class="fig"></div></section></div><section class="card report-card"><h2>Members</h2><div class="scroll"><table><thead><tr><th>Annotator</th><th class="num">Minutes</th><th class="num">Today</th><th class="num" id="week-heading">This week / 60</th><th class="num">Tasks</th><th class="num">Segments</th><th class="num">Clean</th><th class="num">Blank</th><th class="num">Too short</th><th class="num">Too long</th><th class="num">Few words</th><th class="num">Missing labels</th><th class="num">Empty tasks</th></tr></thead><tbody id="members"></tbody></table></div><p id="empty" class="meta" hidden>No annotations in these projects yet</p><div class="note">Clean = segments passing all rule checks ÷ segments. It does not measure transcription accuracy.</div></section>
 <section id="flags-card" class="card report-card"><h2>Flags <span id="flag-count" class="meta"></span></h2><div class="filters"><select id="filter-user" aria-label="Annotator"></select><select id="filter-problem" aria-label="Problem"></select><select id="filter-project" aria-label="Project"></select><input id="filter-task" type="search" placeholder="Task ID" aria-label="Task ID"></div><div class="scroll"><table><thead><tr><th>Task</th><th>Annotator</th><th>Project</th><th>Segment</th><th>Problem</th><th>Detail</th></tr></thead><tbody id="flags"></tbody></table></div><p id="flags-empty" class="meta" hidden>No flags for this filter.</p><div class="note">Task IDs open Label Studio in a new tab. Long lists show the first 300 rows.</div></section></div></main>
 </body>`;
   const KEY = 'cinnamonBoost.report.team';
@@ -48,8 +48,12 @@
     el('setup-cancel').hidden = !selection.length;
     const dialectInputs = el('dialect-inputs'); dialectInputs.replaceChildren();
     for (const dialect of analyze.dialects(currentRecords, settings.dialectTargets)) {
-      if (dialect.name === 'Unknown') continue;
-      const label = document.createElement('label'), input = document.createElement('input'); label.textContent = dialect.name; input.type = 'number'; input.min = '0'; input.step = 'any'; input.value = dialect.target; input.dataset.dialect = dialect.name; label.append(input); dialectInputs.append(label);
+      if (!dialect.target) continue;
+      const group = document.createElement('fieldset'), legend = document.createElement('legend'); legend.textContent = dialect.name; group.append(legend);
+      for (const [key, title] of [['min', 'Minimum'], ['final', 'Final']]) {
+        const label = document.createElement('label'), input = document.createElement('input'); label.textContent = title; input.type = 'number'; input.min = '0'; input.step = 'any'; input.value = dialect.target[key]; input.dataset.dialect = dialect.name; input.dataset.stage = key; label.append(input); group.append(label);
+      }
+      dialectInputs.append(group);
     }
     try {
       projects = await api.projects();
@@ -118,20 +122,25 @@
     const tooltip = document.createElement('div'); tooltip.className = 'chart-tooltip'; tooltip.hidden = true;
     chartRows.forEach((day, i) => {
       let y = top + plot;
-      const topId = [...chartMembers].reverse().find(member => (day.members[String(member.userId)] || 0) > 0)?.userId;
       chartMembers.forEach(member => {
         const amount = day.members[String(member.userId)] || 0, h = plot * amount / max; if (!h) return;
-        y -= h; const rect = svgNode('rect', { x: left + i * step + step * .18, y, width: Math.max(1, step * .64), height: h, fill: analyze.memberColor(member.userId, reportRows.map(r => r.userId)), rx: member.userId === topId ? 3 : 0, tabindex: 0 });
+        y -= h; const rect = svgNode('rect', { x: left + i * step + step * .18, y, width: Math.max(1, step * .64), height: h, fill: analyze.memberColor(member.userId, reportRows.map(r => r.userId)), tabindex: 0, class: 'chart-segment', 'data-user': String(member.userId) });
         const tip = `${day.date} · ${member.name}: ${Math.round(amount)} min`;
         rect.append(svgNode('title', {}, tip));
-        const show = () => { tooltip.textContent = tip; tooltip.hidden = false; tooltip.style.left = `${Math.min(width - 160, Math.max(0, left + i * step))}px`; tooltip.style.top = `${Math.max(0, y - 35)}px`; };
+        const show = () => { highlightChart(member.userId, rect); tooltip.textContent = tip; tooltip.hidden = false; tooltip.style.left = `${Math.min(width - 160, Math.max(0, left + i * step))}px`; tooltip.style.top = `${Math.max(0, y - 35)}px`; };
         rect.addEventListener('mouseenter', show); rect.addEventListener('focus', show);
-        rect.addEventListener('mouseleave', () => { tooltip.hidden = true; }); rect.addEventListener('blur', () => { tooltip.hidden = true; }); svg.append(rect);
+        rect.addEventListener('mouseleave', () => { tooltip.hidden = true; highlightChart(); }); rect.addEventListener('blur', () => { tooltip.hidden = true; highlightChart(); }); svg.append(rect);
       });
       svg.append(svgNode('text', { x: left + i * step + step / 2, y: Math.max(11, y - 5), 'text-anchor': 'middle' }, String(Math.round(day.total))));
       if (width >= 520 || i % 2 === 0 || i === 13) svg.append(svgNode('text', { x: left + i * step + step / 2, y: height - 10, 'text-anchor': 'middle', class: i === chartRows.length - 1 ? 'chart-today' : '' }, width < 520 ? String(Number(day.date.slice(8))) : day.date.slice(5)));
     });
     box.replaceChildren(svg, tooltip);
+  }
+  function highlightChart(userId, segment) {
+    for (const rect of el('daily-chart').querySelectorAll('.chart-segment')) {
+      const active = userId == null || (segment ? rect === segment : rect.dataset.user === String(userId));
+      rect.style.opacity = active ? '1' : '.35'; rect.classList.toggle('highlighted', userId != null && active);
+    }
   }
   function renderTargets(records, now, activity) {
     const target = activity.target, ratio = target > 0 ? 100 * activity.minutes / target : 0;
@@ -142,13 +151,22 @@
     const container = el('dialects'); container.replaceChildren();
     for (const dialect of analyze.dialects(records, settings.dialectTargets)) {
       const row = document.createElement('div'), name = document.createElement('b'), track = document.createElement('span'), fill = document.createElement('i'), number = document.createElement('span');
-      row.className = 'drow'; name.textContent = dialect.name; track.className = 'track'; fill.style.width = (dialect.target ? Math.min(100, 100 * dialect.minutes / dialect.target) : 0) + '%'; track.append(fill);
-      if (dialect.target && dialect.minutes >= dialect.target) fill.style.background = 'var(--ok)';
-      number.className = 'n'; number.textContent = formatMinutes(dialect.minutes) + (dialect.target ? ' / ' + formatMinutes(dialect.target) + ' · ' + Math.round(100 * dialect.minutes / dialect.target) + '%' : ''); row.append(name, track, number); container.append(row);
+      row.className = 'drow'; name.textContent = dialect.name; track.className = 'track dialect-track';
+      if (dialect.target && dialect.target.final > 0) {
+        const { min, final } = dialect.target; const green = document.createElement('i'); fill.className = 'dialect-min'; green.className = 'dialect-final';
+        fill.style.width = Math.min(100, min > 0 ? 100 * dialect.minutes / min : 100) + '%'; green.style.width = (dialect.minutes >= final ? 100 : final > min ? Math.max(0, 100 * (dialect.minutes - min) / (final - min)) : 0) + '%'; track.append(fill, green);
+        const hours = m => (m % 60 ? formatMinutes(m) : m / 60 + ' h'); // 180 -> '3 h'
+        number.textContent = formatMinutes(dialect.minutes) + ' · ' + hours(min) + (dialect.minutes >= min ? ' ✓' : '') + ' / ' + hours(final) + ' · ' + Math.round(100 * dialect.minutes / final) + '%';
+        number.title = `Minimum ${formatMinutes(min)}, final ${formatMinutes(final)}` + (dialect.minutes >= final ? ' · final target reached' : '');
+      } else { track.classList.add('no-target'); number.textContent = formatMinutes(dialect.minutes); }
+      number.className = 'n'; row.append(name, track, number); container.append(row);
     }
+    const skipped = el('skipped-speech'); skipped.replaceChildren();
+    const skippedRows = analyze.skippedSpeech(records), maxSkipped = Math.max(1, ...skippedRows.map(row => row.minutes));
+    for (const item of skippedRows) { const row = document.createElement('div'), name = document.createElement('span'), track = document.createElement('span'), fill = document.createElement('i'), number = document.createElement('span'); row.className = 'drow'; name.textContent = item.name; track.className = 'track skipped-track'; fill.style.width = 100 * item.minutes / maxSkipped + '%'; track.append(fill); number.className = 'n'; number.textContent = formatMinutes(item.minutes); row.append(name, track, number); skipped.append(row); }
     chartRows = analyze.daily(records, now); chartMembers = reportRows;
     const legend = el('legend'); legend.replaceChildren();
-    reportRows.forEach(row => { const item = document.createElement('span'), swatch = document.createElement('i'); swatch.style.backgroundColor = analyze.memberColor(row.userId, reportRows.map(r => r.userId)); item.append(swatch, document.createTextNode(row.name)); legend.append(item); });
+    reportRows.forEach(row => { const item = document.createElement('span'), swatch = document.createElement('i'); item.tabIndex = 0; swatch.style.backgroundColor = analyze.memberColor(row.userId, reportRows.map(r => r.userId)); item.append(swatch, document.createTextNode(row.name)); item.onmouseenter = item.onfocus = () => highlightChart(row.userId); item.onmouseleave = item.onblur = () => highlightChart(); legend.append(item); });
     drawChart();
   }
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawChart).observe(el('daily-chart'));
@@ -168,7 +186,7 @@
       const tr = document.createElement('tr'), q = quality.members[String(row.userId)];
       for (const [i, value] of [row.name, formatMinutes(row.minutes), (activity.members[String(row.userId)]?.today ? '+' + Math.round(activity.members[String(row.userId)].today) + ' min' : '—'), Math.round(activity.members[String(row.userId)]?.week || 0) + ' min', row.tasks, row.segments].entries()) {
         const td = document.createElement('td');
-        if (i === 0) { const avatar = document.createElement('span'); avatar.className = 'avatar'; avatar.style.backgroundColor = analyze.memberColor(row.userId, reportRows.map(r => r.userId)); avatar.textContent = analyze.initials(row.name); avatar.setAttribute('aria-hidden', 'true'); td.append(avatar, document.createTextNode(value)); } else td.textContent = value;
+        if (i === 0) { const avatar = document.createElement('span'); avatar.className = 'avatar'; const color = analyze.memberColor(row.userId, reportRows.map(r => r.userId)); avatar.style.backgroundColor = color; avatar.style.color = ['#bf4085', '#8757c9'].includes(color) ? '#fff' : '#000'; avatar.textContent = analyze.initials(row.name); avatar.setAttribute('aria-hidden', 'true'); td.append(avatar, document.createTextNode(value)); } else td.textContent = value;
         if (i) td.className = 'num'; if (i === 2 && value !== '—') td.classList.add('today');
         if (i === 3) { const bar = document.createElement('span'), fill = document.createElement('i'); bar.className = 'track mini'; fill.style.width = (settings.personWeekMin ? Math.min(100, 100 * (activity.members[String(row.userId)]?.week || 0) / settings.personWeekMin) : 0) + '%'; bar.append(fill); td.append(bar); } tr.append(td);
       }
@@ -205,20 +223,24 @@
       projects = await api.projects();
       if (saved) { fillFilters(); renderFlags(); }
       else await pull();
-    } catch (error) { showError(error); }
+    } catch (error) { el('build-card').hidden = true; showError(error); }
   }
   async function pull(deep = false) {
     if (busy) return;
     if (!cacheKey) { await openSelection(); return; }
     setupMode = false; busy = true; controller = new AbortController(); const signal = controller.signal;
-    header(); el('setup').hidden = true; el('error').hidden = true; el('progress').hidden = false; el('cancel').hidden = false; el('progress').textContent = 'Listing tasks: 0'; el('progress-track').hidden = false; el('progress-track').classList.add('indeterminate'); el('progress-fill').style.width = ''; el('skeleton').hidden = !!saved;
+    const firstBuild = !saved;
+    header(); el('setup').hidden = true; el('error').hidden = true; el('progress').hidden = firstBuild; el('cancel').hidden = firstBuild; el('progress').textContent = 'Listing tasks: 0'; el('progress-track').hidden = firstBuild; el('progress-track').classList.add('indeterminate'); el('progress-fill').style.width = ''; el('skeleton').hidden = true; el('build-card').hidden = !firstBuild;
+    el('build-listing').textContent = 'Listing tasks 0 / 0'; el('build-reading').textContent = 'Reading tasks 0 / 0'; el('build-progress').value = 0;
     try {
       let listedCount = 0;
-      const lists = await Promise.all(selection.map(id => api.listTasks(id, page => { if (!signal.aborted) { listedCount += page.length; el('progress').textContent = `Listing tasks: ${listedCount}`; } }, signal)));
+      const totals = new Map();
+      const lists = await Promise.all(selection.map(id => api.listTasks(id, (page, total) => { if (!signal.aborted) { listedCount += page.length; if (Number.isFinite(total)) totals.set(String(id), total); const overall = [...totals.values()].reduce((a, b) => a + b, 0); el('progress').textContent = `Listing tasks: ${listedCount}`; el('build-listing').textContent = `Listing tasks ${listedCount} / ${overall}`; el('build-progress').value = overall ? Math.min(50, 50 * listedCount / overall) : 0; } }, signal)));
       if (signal.aborted) throw { kind: 'cancelled' };
       const listed = lists.flat(), base = deep ? {} : (saved?.tasks || {}), changes = cache.plan(listed, base);
       const rows = new Map(listed.map(row => [String(row.id), row]));
       const fetched = {}; let done = 0, index = 0;
+      el('build-reading').textContent = `Reading tasks 0 / ${changes.fetch.length}`; el('build-progress').value = changes.fetch.length ? 50 : 100;
       el('progress-track').classList.remove('indeterminate'); el('progress-fill').style.width = changes.fetch.length ? '0%' : '100%';
       el('progress').textContent = changes.fetch.length ? `Reading changed tasks 0 / ${changes.fetch.length}` : 'No changes';
       async function worker() {
@@ -228,7 +250,7 @@
           const detail = await api.taskDetail(id, task.project, signal);
           if (signal.aborted) throw { kind: 'cancelled' };
           fetched[id] = analyze.flatten({ ...detail, project: detail.project ?? task.project });
-          done++; el('progress-fill').style.width = (100 * done / changes.fetch.length) + '%'; el('progress').textContent = `Reading changed tasks ${done} / ${changes.fetch.length}`;
+          done++; el('progress-fill').style.width = (100 * done / changes.fetch.length) + '%'; el('progress').textContent = `Reading changed tasks ${done} / ${changes.fetch.length}`; el('build-reading').textContent = `Reading tasks ${done} / ${changes.fetch.length}`; el('build-progress').value = 50 + 50 * done / changes.fetch.length;
         }
       }
       await Promise.all(Array.from({ length: Math.min(3, changes.fetch.length) }, worker));
@@ -246,7 +268,7 @@
     } catch (error) {
       if (signal.aborted || error?.kind === 'cancelled') { renderSnapshot(saved); el('progress').textContent = 'Cancelled'; }
       else { controller.abort(); showError(error); }
-    } finally { busy = false; controller = null; el('cancel').hidden = true; el('progress-track').hidden = true; el('skeleton').hidden = true; header(); }
+    } finally { busy = false; controller = null; el('cancel').hidden = true; el('progress-track').hidden = true; el('skeleton').hidden = true; el('build-card').hidden = true; header(); }
   }
   el('load').onclick = async () => {
     const ids = [...el('projects').querySelectorAll('input:checked')].map(input => projects.find(project => String(project.id) === input.value).id);
@@ -254,13 +276,24 @@
     const readNumber = id => Number(el(id).value);
     const minSec = readNumber('rule-min'), maxSec = readNumber('rule-max'), minWords = readNumber('rule-words'), personWeekMin = readNumber('person-target'), teamValue = el('team-target').value, teamWeekMin = teamValue === '' ? null : Number(teamValue);
     if (!el('week-time').value || [minSec,maxSec,minWords,personWeekMin,...(teamWeekMin == null ? [] : [teamWeekMin])].some(value => !Number.isFinite(value) || value < 0) || maxSec < minSec || !Number.isInteger(minWords)) { el('error-message').textContent = 'Enter valid non-negative settings and a week start time.'; el('error').hidden = false; return; }
-    const dialectTargets = { ...settings.dialectTargets };
-    for (const input of el('dialect-inputs').querySelectorAll('input')) { const value = Number(input.value); if (!Number.isFinite(value) || value < 0) { el('error-message').textContent = 'Enter valid non-negative dialect targets.'; el('error').hidden = false; return; } dialectTargets[input.dataset.dialect] = value; }
+    const dialectTargets = Object.fromEntries(Object.entries(settings.dialectTargets).map(([name, value]) => [name, typeof value === 'number' ? { min: value, final: value * 2 } : { ...value }]));
+    for (const input of el('dialect-inputs').querySelectorAll('input')) { const value = Number(input.value); if (!Number.isFinite(value) || value < 0) { el('error-message').textContent = 'Enter valid non-negative dialect targets.'; el('error').hidden = false; return; } const name = input.dataset.dialect; if (typeof dialectTargets[name] !== 'object' || !dialectTargets[name]) dialectTargets[name] = {}; dialectTargets[name][input.dataset.stage] = value; }
+    if (Object.values(dialectTargets).some(target => typeof target === 'object' && target && target.final < target.min)) { el('error-message').textContent = 'Final dialect targets must be at least the minimum.'; el('error').hidden = false; return; }
     const next = { teamName: el('team-name').value.trim(), rules: { minSec, maxSec, minWords }, week: { day: Number(el('week-day').value), time: el('week-time').value, timeZone: el('week-zone').value }, personWeekMin, teamWeekMin, dialectTargets };
     const changed = settingsKey(selection) !== settingsKey(ids);
     try { await chrome.storage.local.set({ [KEY]: ids, [settingsKey(ids)]: next }); selection = ids; settings = next; if (changed || !saved) await openSelection(); else { setupMode = false; el('setup').hidden = true; el('error').hidden = true; header(); renderSnapshot(saved); } } catch (error) { showError(error); }
   };
   el('setup-cancel').onclick = () => { setupMode = false; el('setup').hidden = true; el('error').hidden = true; header(); renderSnapshot(saved); };
-  el('change').onclick = choose; el('refresh').onclick = () => pull(); el('deep-refresh').onclick = () => pull(true); el('cancel').onclick = () => controller?.abort(); el('retry').onclick = () => setupMode ? choose() : pull();
-  chrome.storage.local.get(KEY).then(data => { selection = Array.isArray(data[KEY]) ? data[KEY] : []; if (selection.length) openSelection(); else choose(); }).catch(showError);
+  el('setup-back').onclick = () => el('setup-cancel').click();
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !el('deep-dialog').hidden) el('deep-cancel').click(); else if (event.key === 'Escape' && setupMode && selection.length) el('setup-cancel').click(); });
+  el('deep-refresh').onclick = () => { el('deep-message').textContent = `Deep refresh reads every task again (about ${Object.keys(saved?.tasks || {}).length} annotated tasks, several minutes). Your current report stays until it finishes.`; el('deep-dialog').hidden = false; el('deep-start').focus(); };
+  el('deep-cancel').onclick = () => { el('deep-dialog').hidden = true; el('deep-refresh').focus(); };
+  el('deep-start').onclick = () => { el('deep-dialog').hidden = true; pull(true); };
+  el('build-cancel').onclick = el('cancel').onclick = () => controller?.abort();
+  el('change').onclick = choose; el('refresh').onclick = () => pull(); el('retry').onclick = () => setupMode ? choose() : pull();
+  chrome.storage.local.get(KEY).then(async data => {
+    selection = Array.isArray(data[KEY]) ? data[KEY] : [];
+    if (!selection.length) { el('build-card').hidden = false; controller = new AbortController(); const signal = controller.signal; projects = await api.projects(signal); if (signal.aborted) throw { kind: 'cancelled' }; selection = projects.map(project => project.id); if (!selection.length) { controller = null; el('build-card').hidden = true; await choose(); return; } await chrome.storage.local.set({ [KEY]: selection }); if (signal.aborted) throw { kind: 'cancelled' }; controller = null; }
+    await openSelection();
+  }).catch(error => { controller = null; el('build-card').hidden = true; if (error?.kind === 'cancelled') { el('progress').hidden = false; el('progress').textContent = 'Cancelled'; } else showError(error); });
 })();

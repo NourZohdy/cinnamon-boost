@@ -19,6 +19,6 @@ await tick(); const el = id => w.document.getElementById(id);
 assert.match(el('members').textContent, /Old/); assert.equal(lists, 0); assert.match(w.document.body.textContent, /Last refresh/);
 el('change').click(); await tick(); assert.equal(el('team-name').value, ''); el('team-name').value = 'Team'; el('rule-max').value = '100'; el('load').click(); await tick(); assert.equal(lists, 0); assert.equal(data['cinnamonBoost.report.settings:2'].teamName, 'Team'); assert.equal(data['cinnamonBoost.report.settings:2'].rules.maxSec, 100); assert.match(el('project-count').textContent, /Team/);
 el('refresh').click(); await tick(); assert.equal(lists, 1); assert.equal(details, 0); assert.equal(writes, 2); assert.match(el('progress').textContent, /No changes/);
-el('deep-refresh').click(); await tick(); assert.equal(details, 1); assert.equal(el('cancel').hidden, false); el('cancel').click(); await tick();
+el('deep-refresh').click(); el('deep-start').click(); await tick(); assert.equal(details, 1); assert.equal(el('cancel').hidden, false); el('cancel').click(); await tick();
 assert.equal(writes, 2); assert.match(el('members').textContent, /Old/); assert.equal(data[key].tasks[5].records[0].userName, 'Old');
 dom.window.close(); console.log('report cache workflow tests passed');

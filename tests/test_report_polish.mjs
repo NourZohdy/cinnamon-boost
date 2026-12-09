@@ -12,6 +12,5 @@ assert.equal(analyze.memberColor(7), analyze.memberColor('7'));
 assert.ok(/^#[0-9a-f]{6}$/i.test(analyze.memberColor(7)));
 console.log('report polish tests passed');
 
-const ids = [3, 11, 7, 25, 9, 40];
-assert.equal(new Set(ids.map(id => analyze.memberColor(id, ids))).size, ids.length);
-assert.equal(analyze.memberColor(7, ids), analyze.memberColor('7', [...ids].reverse()));
+assert.equal(new Set(Array.from({length: 12}, (_, i) => analyze.memberColor(i + 1))).size, 12);
+assert.equal(analyze.memberColor(7, [1, 7]), analyze.memberColor(7, [2, 7]));
