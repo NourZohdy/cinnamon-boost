@@ -105,9 +105,10 @@
   function activity(records, now, settings = DEFAULT_SETTINGS) {
     const start = weekStart(now, settings.week), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()), rows = {};
     for (const record of records) {
-      const id = String(record.userId); if (!Object.hasOwn(rows, id)) rows[id] = { today: 0, week: 0 };
+      const id = String(record.userId); if (!Object.hasOwn(rows, id)) rows[id] = { today: 0, last24: 0, week: 0 };
       const date = new Date(record.createdAt), amount = minutes(record);
       if (date >= midnight && date <= now) rows[id].today += amount;
+      if (date > new Date(now.getTime() - 86400000) && date <= now) rows[id].last24 += amount;
       if (date >= start && date <= now) rows[id].week += amount;
     }
     return { members: rows, minutes: Object.values(rows).reduce((sum, row) => sum + row.week, 0), target: settings.teamWeekMin ?? Object.keys(rows).length * settings.personWeekMin, start, next: nextWeekStart(now, settings.week) };
@@ -204,6 +205,30 @@
     const words = text.split(/[\s._-]+/u).filter(Boolean);
     return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : Array.from(words[0] || '').slice(0, 2).join('')).toLocaleUpperCase();
   }
+  const tiers = [
+    { key: 'unranked', name: 'Unranked', min: 0 }, { key: 'bronze', name: 'Bronze', min: 1 },
+    { key: 'silver', name: 'Silver', min: 60 }, { key: 'gold', name: 'Gold', min: 120 },
+    { key: 'diamond', name: 'Diamond', min: 150 }, { key: 'legendary', name: 'Legendary', min: 180 },
+  ];
+  function tier(minutes) {
+    const amount = Number.isFinite(Number(minutes)) ? Math.max(0, Number(minutes)) : 0;
+    let index = tiers.length - 1; while (index > 0 && amount < tiers[index].min) index--;
+    const next = tiers[index + 1];
+    return { ...tiers[index], next: next ? { name: next.name, min: next.min } : null, left: next ? Math.max(0, Math.ceil(next.min - amount)) : 0 };
+  }
+  const tierMessages = {
+    legendary: ["LEGENDARY! You didn't play this week, you speedran it.", 'GG. The annotation boss just rage-quit.', 'Final boss defeated. Everyone else is fighting for second place.', 'Legend status: the audio files whisper your name.'],
+    diamond: ['Diamond tier! The Legendary crown is {left} min away. Go take it.', "You're shining — one more push and you're a legend.", "Diamond hands on the keyboard. Don't stop now."],
+    gold: ['Gold rank secured. The Diamond lobby is waiting — {left} min to go.', 'Golden run! Keep the combo going.', "You're in the top league now. Level up!"],
+    silver: ['Silver unlocked. Warm-up is over — Gold is {left} min away.', 'Nice combo! Keep stacking those segments.', 'XP rising. Next stop: Gold.'],
+    bronze: ["You're on the board! Every legend started at Bronze.", 'First blood! {left} min to Silver.', 'Respawned and ready. Keep going.'],
+    unranked: ['Not ranked yet — your first segment puts you on the board.'],
+  };
+  function tierMessage(key, seed, left = 0) {
+    const choices = tierMessages[key] || tierMessages.unranked; let hash = 0;
+    for (const char of String(seed)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    return choices[hash % choices.length].replaceAll('{left}', String(Math.ceil(left)));
+  }
   const palette = ['#e4572e', '#087eab', '#75a522', '#bf4085', '#d99100', '#8757c9', '#12a18f', '#ce4c54', '#378ada', '#a4771c', '#4eaa67', '#d34ba7'];
   function preferredSlot(id) {
     if (/^\d+$/.test(String(id))) return Number(BigInt(String(id)) % BigInt(palette.length));
@@ -224,7 +249,7 @@
     }
     return palette[preferredSlot(id)];
   }
-  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget, targetText, codeSwitch };
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget, targetText, codeSwitch, tier, tierMessage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();

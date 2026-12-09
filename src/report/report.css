@@ -169,3 +169,42 @@ html.cbr { --bad: #b3261e; --badbg: #fbe9e7; }
 .cbr .chart-card { display: flex; flex-direction: column; min-width: 0; }
 .cbr .chart-card .fig { flex: 1 1 220px; min-height: 220px; }
 @media (max-width: 760px) { .cbr .targets-card .drow { grid-template-columns: minmax(0,120px) minmax(25px,1fr) auto; } }
+
+.cbr .leader-row { display: grid; grid-template-columns: 30px minmax(130px,1.1fr) auto auto minmax(120px,1fr) minmax(160px,1.6fr); gap: 12px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.cbr .leader-rank { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.cbr .leader-rank.top { color: var(--accent); font-weight: 800; font-size: 19px; }
+.cbr .leader-member { display: flex; align-items: center; min-width: 0; padding: 4px; }
+.cbr .leader-name, .cbr .leader-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbr .leader-message, .cbr .leader-progress { color: var(--muted); font-size: 12px; }
+.cbr .leader-progress .track { height: 5px; margin-bottom: 3px; }
+.cbr .leader-amount { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; }
+.cbr .tier-badge { display: inline-block; border-radius: 999px; padding: 3px 8px; font-size: 12px; font-weight: 750; white-space: nowrap; }
+.cbr .tier-badge.legendary { color: #fff; background: linear-gradient(110deg,#67309b,#a34219); }
+.cbr .tier-badge.diamond { color: #08445b; background: #aee8f2; }
+.cbr .tier-badge.gold { color: #523900; background: #f5d782; }
+.cbr .tier-badge.silver { color: #343e4a; background: #dbe2ea; }
+.cbr .tier-badge.bronze { color: #5e2e15; background: #e8bd97; }
+.cbr .tier-badge.unranked { color: var(--muted); background: var(--hover); }
+.cbr .tier-icon { margin-left: 5px; font-size: 12px; }
+.cbr .avatar { position: relative; flex: 0 0 28px; }
+.cbr .avatar.legendary::before, .cbr .avatar.diamond::before, .cbr .avatar.gold::before, .cbr .avatar.silver::before, .cbr .avatar.bronze::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; padding: 3px; pointer-events: none; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; }
+.cbr .avatar.legendary::before { background: conic-gradient(#8f46d2,#ff9c35,#f4d4ff,#8f46d2); animation: cbr-tier-spin 4s linear infinite; }
+.cbr .avatar.legendary { animation: cbr-legend-glow 2s ease-in-out infinite alternate; }
+.cbr .avatar.diamond::before { background: conic-gradient(#4cb6d1,#e9ffff,#4cb6d1,#e9ffff,#4cb6d1); animation: cbr-tier-spin 3s linear infinite; }
+.cbr .avatar.gold::before { background: #c99113; }
+.cbr .avatar.gold { animation: cbr-gold-glow 2.5s ease-in-out infinite alternate; }
+.cbr .avatar.silver::before { background: #8795a4; }
+.cbr .avatar.bronze::before { background: #b56d35; }
+@keyframes cbr-tier-spin { to { transform: rotate(360deg); } }
+@keyframes cbr-legend-glow { from { box-shadow: 0 0 6px 1px #ff9c3566; } to { box-shadow: 0 0 20px 6px #b251dbaa; } }
+@keyframes cbr-gold-glow { from { box-shadow: 0 0 3px #dfad4244; } to { box-shadow: 0 0 14px 4px #dfad42aa; } }
+/* LIVE: rings were too subtle; crown bob on Legendary, sparkle on Diamond */
+.cbr .avatar.legendary::after, .cbr .avatar.diamond::after { position: absolute; pointer-events: none; line-height: 1; }
+.cbr .avatar.legendary::after { content: '👑'; top: -15px; left: 50%; font-size: 15px; transform: translateX(-50%) rotate(-12deg); animation: cbr-crown-bob 1.6s ease-in-out infinite alternate; }
+.cbr .avatar.diamond::after { content: '✦'; top: -7px; right: -7px; font-size: 13px; color: #e9ffff; animation: cbr-sparkle 1.4s ease-in-out infinite; }
+.cbr .avatar.diamond { animation: cbr-diamond-glow 2s ease-in-out infinite alternate; }
+@keyframes cbr-crown-bob { to { transform: translateX(-50%) translateY(-3px) rotate(8deg); } }
+@keyframes cbr-sparkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes cbr-diamond-glow { from { box-shadow: 0 0 3px #4cb6d144; } to { box-shadow: 0 0 14px 4px #7fdcf0aa; } }
+@media (prefers-reduced-motion: reduce) { .cbr .avatar.legendary, .cbr .avatar.diamond, .cbr .avatar.gold, .cbr .avatar.legendary::before, .cbr .avatar.diamond::before, .cbr .avatar.legendary::after, .cbr .avatar.diamond::after { animation: none; } }
+@media (max-width: 760px) { .cbr .leader-row { grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; } .cbr .leader-amount { grid-column: 2; } .cbr .leader-progress { grid-column: 3; } .cbr .leader-message { grid-column: 2 / -1; } }
