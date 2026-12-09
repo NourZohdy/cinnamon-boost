@@ -137,7 +137,29 @@
     }
     return days;
   }
-  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily };
+  function relativeTime(timestamp, now = Date.now()) {
+    const elapsed = Math.max(0, now - Number(timestamp));
+    if (elapsed < 60000) return 'just now';
+    if (elapsed < 3600000) return Math.floor(elapsed / 60000) + ' min ago';
+    if (elapsed < 86400000) return Math.floor(elapsed / 3600000) + ' h ago';
+    if (elapsed < 172800000) return 'yesterday';
+    return Math.floor(elapsed / 86400000) + ' d ago';
+  }
+  function initials(name) {
+    const text = String(name || '').trim().split('@')[0];
+    const words = text.split(/[\s._-]+/u).filter(Boolean);
+    return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : Array.from(words[0] || '').slice(0, 2).join('')).toLocaleUpperCase();
+  }
+  const palette = ['#8a3518', '#235b75', '#49641b', '#7c265c', '#765013', '#55427f', '#17645b', '#803d36'];
+  // ids = every member id in the report: colours are handed out in id order, so up to 8 members never share one (LIVE: hashing gave 2 pairs of 6 the same colour).
+  function memberColor(id, ids) {
+    const order = ids ? [...new Set(ids.map(String))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })) : [];
+    if (order.includes(String(id))) return palette[order.indexOf(String(id)) % palette.length];
+    let hash = 0;
+    for (const char of String(id)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    return palette[hash % palette.length];
+  }
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();
