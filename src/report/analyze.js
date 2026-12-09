@@ -70,7 +70,74 @@
     for (const row of Object.values(members)) row.cleanPct = row.segments ? 100 * row.clean / row.segments : null;
     return { members, flags };
   }
-  const api = { flatten, members, quality, DEFAULT_RULES };
+  const DEFAULT_SETTINGS = { teamName: '', rules: DEFAULT_RULES, week: { day: 3, time: '10:00', timeZone: 'America/Vancouver' }, personWeekMin: 60, teamWeekMin: null, dialectTargets: {} };
+  function zonedParts(date, zone) {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+    return Object.fromEntries(parts.filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+  }
+  function inZone(year, month, day, hour, minute, zone) {
+    const desired = Date.UTC(year, month - 1, day, hour, minute); let guess = desired;
+    for (let i = 0; i < 5; i++) {
+      const p = zonedParts(new Date(guess), zone);
+      const diff = desired - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+      if (!diff) break; guess += diff;
+    }
+    return new Date(guess);
+  }
+  function weekStart(now, week) {
+    const p = zonedParts(now, week.timeZone), [hour, minute] = week.time.split(':').map(Number);
+    const civil = new Date(Date.UTC(p.year, p.month - 1, p.day));
+    civil.setUTCDate(civil.getUTCDate() - (civil.getUTCDay() - week.day + 7) % 7);
+    let candidate = inZone(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(), hour, minute, week.timeZone);
+    if (candidate > now) { civil.setUTCDate(civil.getUTCDate() - 7); candidate = inZone(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(), hour, minute, week.timeZone); }
+    return candidate;
+  }
+  function nextWeekStart(now, week) {
+    const p = zonedParts(weekStart(now, week), week.timeZone), civil = new Date(Date.UTC(p.year, p.month - 1, p.day + 7));
+    const [hour, minute] = week.time.split(':').map(Number);
+    return inZone(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(), hour, minute, week.timeZone);
+  }
+  function minutes(record) {
+    if (record.videoSkipped) return 0;
+    return record.segments.reduce((sum, segment) => segment.skipped || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end)) ? sum : sum + (Number(segment.end) - Number(segment.start)) / 60, 0);
+  }
+  function activity(records, now, settings = DEFAULT_SETTINGS) {
+    const start = weekStart(now, settings.week), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()), rows = {};
+    for (const record of records) {
+      const id = String(record.userId); if (!Object.hasOwn(rows, id)) rows[id] = { today: 0, week: 0 };
+      const date = new Date(record.createdAt), amount = minutes(record);
+      if (date >= midnight && date <= now) rows[id].today += amount;
+      if (date >= start && date <= now) rows[id].week += amount;
+    }
+    return { members: rows, minutes: Object.values(rows).reduce((sum, row) => sum + row.week, 0), target: settings.teamWeekMin ?? Object.keys(rows).length * settings.personWeekMin, start, next: nextWeekStart(now, settings.week) };
+  }
+  function dialects(records, targets = {}) {
+    const latest = new Map(), totals = new Map();
+    for (const r of records) { const key = String(r.project) + ':' + String(r.taskId), old = latest.get(key); if (!old || (Date.parse(r.updatedAt) || 0) > (Date.parse(old.updatedAt) || 0)) latest.set(key, r); }
+    for (const record of latest.values()) {
+      if (record.videoSkipped) continue;
+      for (const segment of record.segments) {
+        if (segment.skipped || segment.start == null || segment.end == null || !Number.isFinite(Number(segment.start)) || !Number.isFinite(Number(segment.end))) continue;
+        const name = String(segment.micro_dialect || '').trim() || 'Unknown';
+        totals.set(name, (totals.get(name) || 0) + (Number(segment.end) - Number(segment.start)) / 60);
+      }
+    }
+    return [...totals].map(([name, value]) => ({ name, minutes: value, target: name === 'Unknown' ? 0 : (targets[name] ?? 180) })).sort((a, b) => b.minutes - a.minutes);
+  }
+  function daily(records, now) {
+    const days = [], map = new Map();
+    for (let i = 13; i >= 0; i--) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+      const row = { date: key, members: {}, total: 0 }; days.push(row); map.set(key, row);
+    }
+    for (const record of records) {
+      const date = new Date(record.createdAt); if (Number.isNaN(date.getTime()) || date > now) continue;
+      const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-'), row = map.get(key);
+      if (row) { const amount = minutes(record), id = String(record.userId); row.members[id] = (row.members[id] || 0) + amount; row.total += amount; }
+    }
+    return days;
+  }
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();

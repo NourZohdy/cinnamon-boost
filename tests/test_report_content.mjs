@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
+import analyze from '../src/report/analyze.js';
 const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
 const pattern = 'https://annotation.dlnlp.ai/cinnamon/cb-report*';
 const report = manifest.content_scripts.find(entry => entry.matches.includes(pattern));
@@ -14,7 +15,7 @@ assert.equal(manifest.host_permissions, undefined);
 const dom = new JSDOM('<!doctype html><html><head><title>Label Studio</title></head><body><p>Original content</p></body></html>', { runScripts: 'outside-only', url: 'https://annotation.dlnlp.ai/cinnamon/cb-report/' });
 const w = dom.window; let stopped = 0, options;
 w.stop = () => stopped++;
-w.CinnamonBoost = { reportApi: { createApi: (...args) => { options = args; return { projects: async () => [] }; } }, reportAnalyze: {} };
+w.CinnamonBoost = { reportApi: { createApi: (...args) => { options = args; return { projects: async () => [] }; } }, reportAnalyze: analyze };
 w.chrome = { storage: { local: { get: async () => ({}) } } };
 w.eval(readFileSync('src/report/report.js', 'utf8')); await setImmediate();
 assert.equal(stopped, 1); assert.equal(w.document.title, 'Team report');
