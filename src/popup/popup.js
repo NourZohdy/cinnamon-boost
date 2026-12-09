@@ -290,3 +290,5 @@ checkUpdate.onclick = async () => {
 };
 render();
 load();
+
+document.getElementById('team-report').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('src/report/report.html') });

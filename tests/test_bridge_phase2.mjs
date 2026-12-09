@@ -15,7 +15,7 @@ async function run({elapsed=0, interaction=false, before=null, dev=true, changeD
     performance: { now: () => now },
     localStorage: { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) },
     chrome: {
-      runtime: { async sendMessage(msg) { messages.push(msg.type); }, getManifest: () => ({ version: current }) },
+      runtime: { onMessage: { addListener() {} }, async sendMessage(msg) { messages.push(msg.type); }, getManifest: () => ({ version: current }) },
       storage: {
         local: { get(keys) {
           assert.deepEqual([...keys], [settingsKey, updateKey]);

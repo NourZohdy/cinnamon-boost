@@ -1,0 +1,45 @@
+﻿(() => {
+  function createApi({ base = 'https://annotation.dlnlp.ai/cinnamon', fetch: fetcher = globalThis.fetch } = {}) {
+    let active = 0; const queue = [];
+    // ponytail: 3 requests at a time keeps the shared server load low.
+    async function request(path, project) {
+      await new Promise(resolve => { queue.push(resolve); pump(); });
+      try {
+        let response;
+        try { response = await fetcher(base + path, { credentials: 'include', cache: 'no-store' }); }
+        catch (error) { if (error?.kind === 'notab') throw error; throw { kind: 'network' }; }
+        if (response.status === 401 || /\/user\/login|\/login(?:[/?]|$)/i.test(response.url || '') || /text\/html/i.test(response.headers?.get('content-type') || '')) throw { kind: 'login' };
+        if (response.status === 403) throw { kind: 'denied', project };
+        if (!response.ok) throw { kind: 'network' };
+        try { return await response.json(); } catch (_) { throw { kind: 'login' }; }
+      } finally { active--; pump(); }
+    }
+    function pump() { while (active < 3 && queue.length) { active++; queue.shift()(); } }
+    async function projects() {
+      let page = 1, all = [];
+      while (true) {
+        const data = await request(`/api/projects?page_size=100&page=${page++}`);
+        const items = Array.isArray(data) ? data : data.results;
+        if (!Array.isArray(items)) throw { kind: 'network' };
+        all.push(...items);
+        if (Array.isArray(data) || !data.next) return all;
+      }
+    }
+    async function listTasks(project, onPage = () => {}) {
+      let page = 1, all = [];
+      while (true) {
+        const data = await request(`/api/tasks?project=${encodeURIComponent(project)}&page_size=100&page=${page++}`, project);
+        const items = Array.isArray(data) ? data : (data.tasks || data.results);
+        if (!Array.isArray(items)) throw { kind: 'network' };
+        const compact = items.map(({ id, project: taskProject, updated_at, total_annotations, cancelled_annotations }) => ({ id, project: taskProject ?? project, updated_at, total_annotations, cancelled_annotations }));
+        all.push(...compact); onPage(compact);
+        // LIVE: a page past the end answers 404 'Invalid page', so stop at total when the server gives it.
+        if (items.length < 100 || (Number.isFinite(data.total) && all.length >= data.total)) return all;
+      }
+    }
+    return { base, whoami: () => request('/api/current-user/whoami'), projects, listTasks, taskDetail: (id, project) => request(`/api/tasks/${encodeURIComponent(id)}`, project) };
+  }
+  const api = { createApi };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportApi = api; }
+})();

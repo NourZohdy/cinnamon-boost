@@ -11,8 +11,10 @@
                   "128":  "icons/icon128.png"
               },
     "permissions":  [
-                        "storage"
+                        "storage",
+                        "unlimitedStorage"
                     ],
+    "host_permissions": ["https://annotation.dlnlp.ai/*"],
     "action":  {
                    "default_popup":  "src/popup/popup.html",
                    "default_title":  "Cinnamon Boost: settings",

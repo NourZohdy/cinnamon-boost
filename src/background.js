@@ -52,6 +52,17 @@ if (typeof window === 'undefined') {
   if (DEV) chrome.runtime.onMessage.addListener(msg => { if (msg === 'so-dev-reload') chrome.runtime.reload(); });
 } else {
   const UPDATE_KEY = 'cinnamonBoost.update';
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type !== 'cb-report-fetch') return;
+    const prefix = location.origin + '/cinnamon/api/';
+    let allowed = typeof msg.url === 'string' && msg.url.startsWith(prefix);
+    try { allowed = allowed && new URL(msg.url).href.startsWith(prefix); } catch (_) { allowed = false; }
+    if (!allowed) { sendResponse({ error: 'network' }); return; }
+    fetch(msg.url, { credentials: 'include', cache: 'no-store' })
+      .then(async response => ({ status: response.status, url: response.url, contentType: response.headers.get('content-type'), text: await response.text() }))
+      .then(sendResponse, () => sendResponse({ error: 'network' }));
+    return true;
+  });
   if (DEV) window.addEventListener('message', e => { if (e.source === window && e.data === 'so-dev-reload') chrome.runtime.sendMessage('so-dev-reload'); });
   const started = performance.now();
   let interacted = false;
