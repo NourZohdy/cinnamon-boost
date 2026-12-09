@@ -1,4 +1,5 @@
 ﻿import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
 import apiModule from '../src/report/api.js';
 const response = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, url: 'https://annotation.dlnlp.ai/cinnamon/api/tasks', headers: { get: () => 'application/json' }, json: async () => data });
 const calls = [];
@@ -18,3 +19,14 @@ assert.equal(max, 3);
 const exact = []; const exactApi = apiModule.createApi({ fetch: async url => { exact.push(url); return url.includes('page=1') ? response({ total: 100, tasks: Array.from({ length: 100 }, (_, id) => ({ id })) }) : response({}, 404); } });
 assert.equal((await exactApi.listTasks(3)).length, 100); assert.equal(exact.length, 1);
 console.log('report API tests passed');
+const controller = new AbortController(); controller.abort();
+const aborted = apiModule.createApi({ fetch: async (_url, { signal }) => { if (signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); return response({}); } });
+await assert.rejects(aborted.taskDetail(1, 2, controller.signal), e => e.kind === 'cancelled');
+await assert.rejects(aborted.listTasks(2, () => {}, controller.signal), e => e.kind === 'cancelled');
+
+const liveAbort = new AbortController(); let receivedSignal;
+const pending = apiModule.createApi({ fetch: (_url, { signal }) => { receivedSignal = signal; return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true })); } });
+const pendingRequest = pending.taskDetail(4, 2, liveAbort.signal);
+await setImmediate();
+assert.equal(receivedSignal, liveAbort.signal); liveAbort.abort();
+await assert.rejects(pendingRequest, e => e.kind === 'cancelled');

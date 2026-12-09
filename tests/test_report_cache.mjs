@@ -1,0 +1,15 @@
+﻿import assert from 'node:assert/strict';
+import cache from '../src/report/cache.js';
+const row = (id, updated_at, total_annotations = 1, cancelled_annotations = 0) => ({ id, updated_at, total_annotations, cancelled_annotations });
+const old = { 1: { ...row(1, 'a'), records: ['old'] }, 2: { ...row(2, 'a'), records: ['same'] }, 3: { ...row(3, 'a'), records: ['count'] }, 4: { ...row(4, 'a'), records: [] }, 5: { ...row(5, 'a'), records: [] }, 7: { ...row(7, 'a'), records: [] } };
+const listed = [row(1, 'b'), row(2, 'a'), row(3, 'a', 2), row(5, 'a', 0), row(6, 'new'), row(7, 'a', 1, 1)];
+const result = cache.plan(listed, old);
+assert.deepEqual(result.fetch, [1, 3, 6, 7]); assert.deepEqual(result.keep, [2]); assert.deepEqual(result.drop.map(String).sort(), ['4', '5']);
+const fetched = { 1: ['new'], 3: ['updated'], 6: ['added'], 7: ['cancelled changed'] };
+const next = cache.apply(old, listed, fetched);
+assert.deepEqual(next[1].records, ['new']); assert.deepEqual(next[2].records, ['same']); assert.deepEqual(next[6].records, ['added']);
+assert.equal(next[4], undefined); assert.equal(next[5], undefined); assert.deepEqual(old[1].records, ['old']);
+const opts = { base: 'https://example.test', userId: 3, projects: [20, 1, 4] };
+assert.equal(cache.cacheKey(opts), cache.cacheKey({ ...opts, projects: [4, 20, 1] }));
+assert.notEqual(cache.cacheKey(opts), cache.cacheKey({ ...opts, userId: 4 }));
+console.log('report cache tests passed');

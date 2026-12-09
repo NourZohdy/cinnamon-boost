@@ -7,7 +7,7 @@ const pattern = 'https://annotation.dlnlp.ai/cinnamon/cb-report*';
 const report = manifest.content_scripts.find(entry => entry.matches.includes(pattern));
 assert.ok(report);
 assert.equal(report.world ?? 'ISOLATED', 'ISOLATED'); assert.equal(report.run_at, 'document_start');
-assert.deepEqual(report.js, ['src/report/analyze.js', 'src/report/api.js', 'src/report/report.js']);
+assert.deepEqual(report.js, ['src/report/analyze.js', 'src/report/api.js', 'src/report/cache.js', 'src/report/report.js']);
 assert.deepEqual(report.css, ['src/report/report.css']);
 for (const entry of manifest.content_scripts.filter(entry => entry !== report)) assert.ok(entry.exclude_matches.includes(pattern));
 assert.equal(manifest.host_permissions, undefined);

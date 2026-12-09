@@ -67,7 +67,7 @@
                             },
                             {
                                 "matches": ["https://annotation.dlnlp.ai/cinnamon/cb-report*"],
-                                "js": ["src/report/analyze.js", "src/report/api.js", "src/report/report.js"],
+                                "js": ["src/report/analyze.js", "src/report/api.js", "src/report/cache.js", "src/report/report.js"],
                                 "css": ["src/report/report.css"],
                                 "run_at": "document_start"
                             }
