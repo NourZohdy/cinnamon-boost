@@ -8,7 +8,7 @@
 <header><div class="bar"><div class="brand"><span class="dot"></span>Team report</div><span id="project-count" class="meta"></span><span id="last-refresh" class="meta"></span><span class="sp"></span><button id="refresh" class="btn pri" type="button" hidden>Refresh</button><button id="deep-refresh" class="btn" type="button" title="Read every task again" hidden>Deep refresh</button><button id="change" class="link" type="button" hidden>Settings</button></div><div class="prog"><span id="progress" class="meta" role="status" hidden></span><span id="progress-track" class="progress-track" hidden><i id="progress-fill"></i></span> <button id="cancel" class="btn" type="button" hidden>Cancel</button></div></header>
 <main class="wrap"><section id="setup" class="setup" hidden><button id="setup-back" class="link" type="button">Back to report</button><h1>Settings</h1><label for="team-name">Team name</label><input id="team-name" type="text"><label>Projects</label><div id="projects" class="plist"></div><div class="row3"><label>Minimum segment seconds<input id="rule-min" type="number" min="0" step="any"></label><label>Maximum segment seconds<input id="rule-max" type="number" min="0" step="any"></label><label>Minimum words<input id="rule-words" type="number" min="0" step="1"></label></div><div class="row3"><label>Week starts<select id="week-day"></select></label><label>Time<input id="week-time" type="time"></label><label>Time zone<select id="week-zone"></select></label></div><div class="row3"><label>Minutes per person per week<input id="person-target" type="number" min="0" step="any"></label><label>Team weekly minutes<input id="team-target" type="number" min="0" step="any" placeholder="members × per person"></label></div><label>Micro-dialect targets (minutes)</label><div id="dialect-inputs" class="dt"></div><div class="setup-actions"><button id="load" class="btn pri" type="button">Save and refresh</button> <button id="setup-cancel" class="btn" type="button">Cancel</button></div></section><section id="error" class="card" role="alert" hidden><p id="error-message"></p><button id="retry" class="btn" type="button">Refresh</button></section><div id="build-card" class="card build-card" hidden><h2>Building your team report</h2><p id="build-listing">Listing tasks 0 / 0</p><p id="build-reading">Reading tasks 0 / 0</p><progress id="build-progress" max="100" value="0"></progress><button id="build-cancel" class="btn" type="button">Cancel</button></div><div id="deep-dialog" class="dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="deep-title" hidden><div class="card dialog"><h2 id="deep-title">Deep refresh</h2><p id="deep-message"></p><button id="deep-start" class="btn pri" type="button">Start deep refresh</button> <button id="deep-cancel" class="btn" type="button">Cancel</button></div></div><div id="skeleton" class="skeleton" aria-label="Loading report" hidden><div class="kpis"><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div><div class="card skeleton-block"></div></div><div class="card skeleton-table"></div></div><div id="report" hidden>
 <section class="kpis"><div class="card kpi"><div class="v" id="kpi-minutes"></div><div class="l">Transcribed speech</div><div class="kpi-sub" id="kpi-segments"></div></div><div class="card kpi"><div class="v" id="kpi-tasks"></div><div class="l">Tasks submitted</div><div class="kpi-sub" id="kpi-members"></div></div><div class="card kpi"><div class="v" id="kpi-clean"></div><div class="l">Clean segments (rule checks)</div><span class="track kpi-clean-track"><i id="kpi-clean-bar"></i></span></div><div class="card kpi"><div class="v bad" id="kpi-flags"></div><div class="l">Flags</div><div class="kpi-sub" id="kpi-flag-tasks"></div></div></section>
-<section class="card wk"><b>Team this week</b><span class="track"><i id="week-bar"></i></span><span id="week-total" class="n"></span><span id="week-reset" class="meta"></span></section><div class="grid2"><div class="targets-column"><section class="card"><h2>Micro-dialect targets</h2><div id="dialects"></div><h3>Skipped speech</h3><div id="skipped-speech"></div><div class="note">Each task counts once (latest annotation)</div></section><section class="card cs-card"><h2>Code switching</h2><div id="cs-legend" class="legend"></div><div id="cs-rows"></div><p id="cs-empty" class="meta" hidden>No code switching yet</p><p id="cs-old-cache" class="note" hidden>Run Deep refresh to see languages</p></section></div><section class="card"><h2>Minutes per day</h2><div id="legend" class="legend"></div><div id="daily-chart" class="fig"></div></section></div><section class="card report-card"><h2>Members</h2><div class="scroll"><table><thead><tr><th>Annotator</th><th class="num">Minutes</th><th class="num">Today</th><th class="num" id="week-heading">This week / 60</th><th class="num">Tasks</th><th class="num">Segments</th><th class="num">Clean</th><th class="num">Blank</th><th class="num">Too short</th><th class="num">Too long</th><th class="num">Few words</th><th class="num">Missing labels</th><th class="num">Empty tasks</th></tr></thead><tbody id="members"></tbody></table></div><p id="empty" class="meta" hidden>No annotations in these projects yet</p><div class="note">Clean = segments passing all rule checks ÷ segments. It does not measure transcription accuracy.</div></section>
+<section class="card wk"><b>Team this week</b><span class="track"><i id="week-bar"></i></span><span id="week-total" class="n"></span><span id="week-reset" class="meta"></span></section><div class="grid2"><section class="card targets-card"><h2>Micro-dialect targets</h2><div id="dialects"></div><h3>Skipped speech</h3><div class="aggregate-row"><div id="skipped-track" class="aggregate-track"></div><span id="skipped-total" class="aggregate-total"></span></div><div id="skipped-legend" class="aggregate-legend"></div><h3>Code switching</h3><div class="aggregate-row"><div id="cs-track" class="aggregate-track"></div><span id="cs-total" class="aggregate-total"></span></div><div id="cs-legend" class="aggregate-legend"></div><div class="note">Each task counts once (latest annotation)</div></section><section class="card chart-card"><h2>Minutes per day</h2><div id="legend" class="legend"></div><div id="daily-chart" class="fig"></div></section></div><section class="card report-card"><h2>Members</h2><div class="scroll"><table><thead><tr><th>Annotator</th><th class="num">Minutes</th><th class="num">Today</th><th class="num" id="week-heading">This week / 60</th><th class="num">Tasks</th><th class="num">Segments</th><th class="num">Clean</th><th class="num">Blank</th><th class="num">Too short</th><th class="num">Too long</th><th class="num">Few words</th><th class="num">Missing labels</th><th class="num">Empty tasks</th></tr></thead><tbody id="members"></tbody></table></div><p id="empty" class="meta" hidden>No annotations in these projects yet</p><div class="note">Clean = segments passing all rule checks ÷ segments. It does not measure transcription accuracy.</div></section>
 <section id="flags-card" class="card report-card"><h2>Flags <span id="flag-count" class="meta"></span></h2><div class="filters"><select id="filter-user" aria-label="Annotator"></select><select id="filter-problem" aria-label="Problem"></select><select id="filter-project" aria-label="Project"></select><input id="filter-task" type="search" placeholder="Task ID" aria-label="Task ID"></div><div class="scroll"><table><thead><tr><th>Task</th><th>Annotator</th><th>Project</th><th>Segment</th><th>Problem</th><th>Detail</th></tr></thead><tbody id="flags"></tbody></table></div><p id="flags-empty" class="meta" hidden>No flags for this filter.</p><div class="note">Task IDs open Label Studio in a new tab. Long lists show the first 300 rows.</div></section></div></main>
 </body>`;
   const KEY = 'cinnamonBoost.report.team';
@@ -112,7 +112,7 @@
     if (text != null) node.textContent = text; return node;
   }
   function drawChart() {
-    const box = el('daily-chart'), width = box.clientWidth || 600, height = 220, top = 22, bottom = 32, left = 32, plot = height - top - bottom, step = (width - left) / 14, max = Math.max(1, ...chartRows.map(row => row.total));
+    const box = el('daily-chart'), width = box.clientWidth || 600, height = Math.max(220, box.clientHeight || 220), top = 22, bottom = 32, left = 32, plot = height - top - bottom, step = (width - left) / 14, max = Math.max(1, ...chartRows.map(row => row.total));
     const svg = svgNode('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Minutes per day over the last 14 days' });
     for (let i = 0; i <= 3; i++) {
       const y = top + plot * i / 3;
@@ -142,25 +142,27 @@
       rect.style.opacity = active ? '1' : '.35'; rect.classList.toggle('highlighted', userId != null && active);
     }
   }
-  const languageColors = { English: '#276fbf', French: '#d45170', Turkish: '#d88100', Portuguese: '#23865b', Spanish: '#a64421', German: '#7953b4', Italian: '#168a93', Other: '#a43c87', 'Unknown language': '#626b76', 'Language not read yet': '#626b76' };
+  const dialectColors = { FA: '#d26b27', CA: '#2784a3', TA: '#a64480', MA: '#6b9634' };
+  const skipColors = { MSA: '#8a6d4c', 'Wrong dialect': '#7b7195', 'Non-Arabic language': '#56847c' };
+  function dialectCode(name) { return name.match(/\(([A-Z]{2,5})\)\s*$/)?.[1] || name; }
+  function dialectColor(name) {
+    const code = dialectCode(name); if (Object.hasOwn(dialectColors, code)) return dialectColors[code];
+    let hash = 0; for (const char of code) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+    return ['#ae8432', '#687bb7'][hash % 2];
+  }
+  function addLegend(container, label, color) {
+    const item = document.createElement('span'), dot = document.createElement('i'); dot.style.backgroundColor = color; item.append(dot, document.createTextNode(label)); container.append(item);
+  }
   function renderCodeSwitch(records) {
-    const rows = analyze.codeSwitch(records), shown = new Set(rows.flatMap(row => row.languages.map(language => language.name)));
-    const legend = el('cs-legend'), container = el('cs-rows'); legend.replaceChildren(); container.replaceChildren();
-    for (const name of shown) {
-      const item = document.createElement('span'), swatch = document.createElement('i'); swatch.style.backgroundColor = languageColors[name] || languageColors.Other; item.append(swatch, document.createTextNode(name)); legend.append(item);
-    }
-    const csMax = Math.max(1e-9, ...rows.map(r => r.csMinutes)); // LIVE: code switching is 1–4% of speech, so bars scale to the largest code-switch total to keep the stack readable
+    const rows = analyze.codeSwitch(records), total = rows.reduce((sum, row) => sum + row.csMinutes, 0), speech = rows.reduce((sum, row) => sum + row.minutes, 0);
+    const legend = el('cs-legend'), track = el('cs-track'); legend.replaceChildren(); track.replaceChildren();
     for (const row of rows) {
-      const line = document.createElement('div'), name = document.createElement('b'), track = document.createElement('span'), total = document.createElement('span');
-      line.className = 'cs-row'; name.textContent = row.name; track.className = 'cs-track';
-      for (const language of row.languages) {
-        const part = document.createElement('span'); part.className = 'cs-part'; part.style.backgroundColor = languageColors[language.name] || languageColors.Other; part.style.width = 100 * language.minutes / csMax + '%'; part.title = `${row.name} · ${language.name}: ${Math.round(language.minutes)} min`; part.setAttribute('aria-label', part.title); track.append(part);
-      }
-      total.className = 'n'; total.textContent = formatMinutes(row.csMinutes) + ' · ' + (row.minutes ? Math.round(100 * row.csMinutes / row.minutes) : 0) + '%'; line.append(name, track, total); container.append(line);
+      const color = dialectColor(row.name), part = document.createElement('span'); part.className = 'cs-part'; part.style.backgroundColor = color; part.style.width = (total ? 100 * row.csMinutes / total : 0) + '%';
+      const languages = row.languages.filter(language => language.name !== 'Language not read yet').map(language => `${language.name} ${formatMinutes(language.minutes)}`).join(', ');
+      part.title = `${row.name}: ${formatMinutes(row.csMinutes)} · ${row.minutes ? Math.round(100 * row.csMinutes / row.minutes) : 0}%` + (languages ? ` · ${languages}` : ''); part.setAttribute('aria-label', part.title); track.append(part);
+      addLegend(legend, `${dialectCode(row.name)} ${formatMinutes(row.csMinutes)}`, color);
     }
-    el('cs-empty').hidden = rows.some(row => row.csMinutes > 0);
-    const segments = records.flatMap(record => record.segments);
-    el('cs-old-cache').hidden = !segments.length || segments.some(segment => Object.hasOwn(segment, 'code_switch_language'));
+    el('cs-total').textContent = `${formatMinutes(total)} · ${speech ? Math.round(100 * total / speech) : 0}%`;
   }
   function renderTargets(records, now, activity) {
     const target = activity.target, ratio = target > 0 ? 100 * activity.minutes / target : 0;
@@ -171,7 +173,7 @@
     const container = el('dialects'); container.replaceChildren();
     for (const dialect of analyze.dialects(records, settings.dialectTargets)) {
       const row = document.createElement('div'), name = document.createElement('b'), track = document.createElement('span'), fill = document.createElement('i'), number = document.createElement('span');
-      row.className = 'drow'; name.textContent = dialect.name; track.className = 'track dialect-track';
+      row.className = 'drow'; name.title = dialect.name; const dot = document.createElement('i'); dot.className = 'dialect-dot'; dot.style.backgroundColor = dialectColor(dialect.name); name.append(dot, document.createTextNode(dialect.name)); track.className = 'track dialect-track';
       if (dialect.target && dialect.target.final > 0) {
         const { min, final } = dialect.target; const green = document.createElement('i'); fill.className = 'dialect-min'; green.className = 'dialect-final';
         fill.style.width = Math.min(100, min > 0 ? 100 * dialect.minutes / min : 100) + '%'; green.style.width = (dialect.minutes >= final ? 100 : final > min ? Math.max(0, 100 * (dialect.minutes - min) / (final - min)) : 0) + '%'; track.append(fill, green);
@@ -180,9 +182,10 @@
       } else { track.classList.add('no-target'); number.textContent = formatMinutes(dialect.minutes); }
       number.className = 'n'; row.append(name, track, number); container.append(row);
     }
-    const skipped = el('skipped-speech'); skipped.replaceChildren();
-    const skippedRows = analyze.skippedSpeech(records), maxSkipped = Math.max(1, ...skippedRows.map(row => row.minutes));
-    for (const item of skippedRows) { const row = document.createElement('div'), name = document.createElement('span'), track = document.createElement('span'), fill = document.createElement('i'), number = document.createElement('span'); row.className = 'drow'; name.textContent = item.name; track.className = 'track skipped-track'; fill.style.width = 100 * item.minutes / maxSkipped + '%'; track.append(fill); number.className = 'n'; number.textContent = formatMinutes(item.minutes); row.append(name, track, number); skipped.append(row); }
+    const skipped = analyze.skippedSpeech(records), skipTotal = skipped.reduce((sum, item) => sum + item.minutes, 0), skipTrack = el('skipped-track'), skipLegend = el('skipped-legend');
+    skipTrack.replaceChildren(); skipLegend.replaceChildren();
+    for (const item of skipped) { const color = skipColors[item.name] || '#89736a', part = document.createElement('span'); part.className = 'skip-part'; part.style.backgroundColor = color; part.style.width = (skipTotal ? 100 * item.minutes / skipTotal : 0) + '%'; part.title = `${item.name}: ${formatMinutes(item.minutes)}`; part.setAttribute('aria-label', part.title); skipTrack.append(part); addLegend(skipLegend, `${item.name} ${formatMinutes(item.minutes)}`, color); }
+    el('skipped-total').textContent = formatMinutes(skipTotal);
     renderCodeSwitch(records);
     chartRows = analyze.daily(records, now); chartMembers = reportRows;
     const legend = el('legend'); legend.replaceChildren();

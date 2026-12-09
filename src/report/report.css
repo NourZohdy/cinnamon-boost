@@ -150,3 +150,22 @@ html.cbr { --bad: #b3261e; --badbg: #fbe9e7; }
 .cbr .cs-track { display: flex; height: 10px; overflow: hidden; border-radius: 5px; background: var(--line); }
 .cbr .cs-part { display: block; height: 100%; flex-shrink: 0; }
 @media (max-width: 760px) { .cbr .cs-row { grid-template-columns: minmax(0,1fr); } .cbr .cs-row .n { text-align: left; } }
+
+/* Compact targets and aggregate speech bars. */
+.cbr .grid2 { align-items: stretch; }
+.cbr .targets-card { padding: 14px; min-width: 0; }
+.cbr .targets-card h2 { margin-bottom: 5px; }
+.cbr .targets-card h3 { margin: 6px 0 3px; font-size: 12px; line-height: 1.25; }
+.cbr .targets-card .drow { grid-template-columns: minmax(0,180px) minmax(30px,1fr) auto; min-height: 28px; gap: 6px; padding: 2px 0; font-size: 12px; }
+.cbr .targets-card .drow b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cbr .targets-card .drow .n { font-size: 12px; text-align: right; }
+.cbr .dialect-dot, .cbr .aggregate-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.cbr .aggregate-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
+.cbr .aggregate-track { display: flex; height: 9px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.cbr .aggregate-track span { display: block; height: 100%; flex-shrink: 0; }
+.cbr .aggregate-total { white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cbr .aggregate-legend { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 20px; }
+.cbr .targets-card .note { margin-top: 4px; font-size: 12px; }
+.cbr .chart-card { display: flex; flex-direction: column; min-width: 0; }
+.cbr .chart-card .fig { flex: 1 1 220px; min-height: 220px; }
+@media (max-width: 760px) { .cbr .targets-card .drow { grid-template-columns: minmax(0,120px) minmax(25px,1fr) auto; } }
