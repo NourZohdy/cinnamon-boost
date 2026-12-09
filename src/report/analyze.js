@@ -229,6 +229,25 @@
     for (const char of String(seed)) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
     return choices[hash % choices.length].replaceAll('{left}', String(Math.ceil(left)));
   }
+  const HOVER_LINES = { // famous-game nods (user request); short catchphrases, game named in brackets
+    legendary: ["👑 FATALITY! The other annotators never stood a chance. (Mortal Kombat)", "Victory Royale! Last annotator standing. (Fortnite)", "Winner winner, chicken dinner! 🍗 (PUBG)", "FUS RO DAH! You shouted the backlog away. (Skyrim)", "Praise the sun! ☀️ You beat the hardest boss: the queue. (Dark Souls)", "Thank you, Legend! But our backlog is in another castle. (Super Mario)"],
+    diamond: ["💎 It's dangerous to go alone — take {left} more min and claim the crown! (Zelda)", "Would you kindly annotate {left} more minutes? (BioShock)", "Do a barrel roll! 🛩️ Legendary is {left} min away. (Star Fox)", "The cake is not a lie: Legendary in {left} min. 🎂 (Portal)", "C-C-C-COMBO! Don't break it now. (Killer Instinct)"],
+    gold: ["🥇 Hadouken! Blast {left} min and Diamond is yours. (Street Fighter)", "Hey! Listen! Diamond is only {left} min away! 🧚 (Zelda)", "Leeroy Jenkiiins! Charge into the Diamond league! (World of Warcraft)", "You've been promoted to Gold — the Spartans would be proud. (Halo)", "Gotta annotate 'em all! {left} min to Diamond. (Pokémon)"],
+    silver: ["🥈 1-UP! Gold is {left} min away. (Super Mario)", "Stay a while and annotate… Gold is close. (Diablo)", "War never changes. But your rank just did. (Fallout)", "Need a dispenser here! ⚙️ Refill and push to Gold. (Team Fortress 2)", "Get over here! Gold is {left} min away. (Mortal Kombat)"],
+    bronze: ["🥉 Player one, press START! (Arcade)", "I used to be a slacker like you… then I took an annotation to the knee. (Skyrim)", "Wake up, Samurai. We have segments to annotate. (Cyberpunk 2077)", "Snake? SNAKE?! Don't quit now — {left} min to Silver! (Metal Gear Solid)", "Every hero starts in Pallet Town. {left} min to Silver. (Pokémon)"],
+    unranked: ["🎮 A wild annotator appeared! Press START. (Pokémon)", "Insert coin to continue… one segment will do. (Arcade)", "The adventure begins — your first segment unlocks the board. (Zelda)"],
+  };
+  function hoverLine(rank, random = Math.random, last = null) {
+    const choices = (HOVER_LINES[rank.key] || HOVER_LINES.unranked).map(line => line.replaceAll('{left}', String(Math.ceil(rank.left))).replaceAll('{next}', rank.next?.name || ''));
+    const available = choices.length > 1 ? choices.filter(line => line !== last) : choices;
+    const value = Number(random());
+    return available[Math.min(available.length - 1, Math.max(0, Math.floor((Number.isFinite(value) ? value : 0) * available.length)))];
+  }
+  function tierQuest(rank) {
+    if (rank.key === 'legendary') return 'Quest: defend your throne.';
+    if (rank.key === 'unranked' || !rank.next) return 'Quest: annotate your first segment.';
+    return `Quest: reach ${rank.next.name} — ${Math.ceil(rank.left)} min to go.`;
+  }
   const palette = ['#e4572e', '#087eab', '#75a522', '#bf4085', '#d99100', '#8757c9', '#12a18f', '#ce4c54', '#378ada', '#a4771c', '#4eaa67', '#d34ba7'];
   function preferredSlot(id) {
     if (/^\d+$/.test(String(id))) return Number(BigInt(String(id)) % BigInt(palette.length));
@@ -249,7 +268,7 @@
     }
     return palette[preferredSlot(id)];
   }
-  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget, targetText, codeSwitch, tier, tierMessage };
+  const api = { flatten, members, quality, DEFAULT_RULES, DEFAULT_SETTINGS, weekStart, nextWeekStart, activity, dialects, daily, relativeTime, initials, memberColor, skipKind, skippedSpeech, dialectTarget, targetText, codeSwitch, tier, tierMessage, HOVER_LINES, hoverLine, tierQuest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { globalThis.CinnamonBoost = globalThis.CinnamonBoost || {}; globalThis.CinnamonBoost.reportAnalyze = api; }
 })();

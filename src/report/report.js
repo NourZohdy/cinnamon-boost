@@ -199,6 +199,40 @@
     avatar.className = 'avatar ' + rank.key; avatar.style.backgroundColor = color; avatar.style.color = ['#bf4085', '#8757c9'].includes(color) ? '#fff' : '#000';
     avatar.textContent = analyze.initials(row.name); avatar.setAttribute('aria-hidden', 'true'); return avatar;
   }
+  const hoverCard = document.createElement('div'); hoverCard.id = 'tier-hover'; hoverCard.className = 'tier-hover'; hoverCard.setAttribute('role', 'tooltip'); hoverCard.hidden = true; document.body.append(hoverCard);
+  const lastHoverLines = new Map(); let hoverOwner = null;
+  function hideTierHover() {
+    if (hoverOwner) {
+      const ids = (hoverOwner.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== hoverCard.id);
+      if (ids.length) hoverOwner.setAttribute('aria-describedby', ids.join(' ')); else hoverOwner.removeAttribute('aria-describedby');
+    }
+    hoverOwner = null; hoverCard.hidden = true;
+  }
+  function showTierHover(owner, row, event) {
+    if (hoverOwner === owner && !hoverCard.hidden) return;
+    hideTierHover(); hoverOwner = owner;
+    const rank = analyze.tier(row.minutes), top = document.createElement('div'), identity = document.createElement('div'), name = document.createElement('strong'), badge = document.createElement('span'), minutes = document.createElement('div'), progress = document.createElement('div'), track = document.createElement('span'), fill = document.createElement('i'), caption = document.createElement('span'), line = document.createElement('div'), quest = document.createElement('div');
+    hoverCard.className = 'tier-hover ' + rank.key; top.className = 'hover-top'; identity.className = 'hover-identity'; name.textContent = row.name; badge.className = 'tier-badge ' + rank.key; badge.textContent = `${tierIcons[rank.key]} ${rank.name}`; identity.append(name, badge); top.append(avatarFor(row, rank), identity);
+    minutes.className = 'hover-minutes'; minutes.textContent = formatMinutes(row.minutes); progress.className = 'hover-progress'; track.className = 'track'; fill.style.width = rank.next ? Math.max(0, Math.min(100, 100 * (row.minutes - rank.min) / (rank.next.min - rank.min))) + '%' : '100%'; track.append(fill); caption.textContent = rank.next ? `${rank.left} min to ${rank.next.name}` : 'Max tier — you ARE the endgame'; progress.append(track, caption);
+    const id = String(row.userId), selected = analyze.hoverLine(rank, Math.random, lastHoverLines.get(id)); lastHoverLines.set(id, selected);
+    line.className = 'hover-line'; line.textContent = selected; quest.className = 'hover-quest'; quest.textContent = analyze.tierQuest(rank); hoverCard.replaceChildren(top, minutes, progress, line, quest); hoverCard.hidden = false;
+    const described = (owner.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean); if (!described.includes(hoverCard.id)) described.push(hoverCard.id); owner.setAttribute('aria-describedby', described.join(' '));
+    const anchor = owner.getBoundingClientRect(), bounds = hoverCard.getBoundingClientRect(), gap = 12;
+    const x = event?.clientX || anchor.right, y = event?.clientY || anchor.bottom;
+    const left = x + gap + bounds.width <= window.innerWidth ? x + gap : x - gap - bounds.width;
+    const topPos = y + gap + bounds.height <= window.innerHeight ? y + gap : y - gap - bounds.height;
+    hoverCard.style.left = Math.max(4, Math.min(left, window.innerWidth - bounds.width - 4)) + 'px'; hoverCard.style.top = Math.max(4, Math.min(topPos, window.innerHeight - bounds.height - 4)) + 'px';
+  }
+  function bindTierHover(element, row) {
+    element.tabIndex = 0;
+    element.addEventListener('mouseenter', event => showTierHover(element, row, event));
+    element.addEventListener('mouseleave', hideTierHover);
+    element.addEventListener('focus', event => showTierHover(element, row, event));
+    element.addEventListener('blur', hideTierHover);
+    element.addEventListener('touchstart', event => { if (!event.target.closest('.avatar')) return; event.preventDefault(); if (hoverOwner === element && !hoverCard.hidden) hideTierHover(); else showTierHover(element, row, event.touches[0]); }, { passive: false });
+  }
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hideTierHover(); });
+  document.addEventListener('scroll', hideTierHover, true);
   let podiumAnimated = false;
   function renderLeaderboard(activity) {
     const board = el('leaderboard'); board.replaceChildren();
@@ -212,8 +246,8 @@
       if (row) {
         const rank = analyze.tier(row.minutes), profile = document.createElement('div'), icon = document.createElement('span'), name = document.createElement('strong'), amount = document.createElement('strong'), recent = document.createElement('span'), tierLine = document.createElement('span'), message = document.createElement('span'), step = document.createElement('div'), medal = document.createElement('span'), position = document.createElement('strong');
         if (number === 1) { const crown = document.createElement('span'); crown.className = 'crown'; crown.textContent = '👑'; column.append(crown); }
-        profile.className = 'podium-profile'; profile.append(avatarFor(row, rank)); icon.className = 'podium-tier-icon'; icon.textContent = tierIcons[rank.key]; icon.title = rank.name; profile.append(icon); column.append(profile);
-        name.className = 'podium-name'; name.textContent = row.name; name.title = row.name;
+        profile.className = 'podium-profile'; profile.append(avatarFor(row, rank)); icon.className = 'podium-tier-icon'; icon.textContent = tierIcons[rank.key]; icon.title = rank.name; profile.append(icon); bindTierHover(profile, row); column.append(profile);
+        name.className = 'podium-name'; name.textContent = row.name; name.title = row.name; bindTierHover(name, row);
         amount.className = 'podium-amount'; amount.textContent = formatMinutes(row.minutes);
         const last24 = activity.members[String(row.userId)]?.last24 || 0; recent.className = 'podium-recent'; recent.textContent = last24 >= 1 ? `+${Math.round(last24)} min in 24 h` : '\u00a0';
         tierLine.className = 'podium-tier'; tierLine.textContent = `${tierIcons[rank.key]} ${rank.name} · ${rank.next ? `${rank.left} min to ${rank.next.name}` : 'Max tier'}`;
@@ -229,7 +263,7 @@
       const amountMinutes = row.minutes, rank = analyze.tier(amountMinutes);
       const line = document.createElement('div'), position = document.createElement('span'), member = document.createElement('div'), name = document.createElement('span'), badge = document.createElement('span'), amount = document.createElement('span'), progress = document.createElement('div'), bar = document.createElement('span'), fill = document.createElement('i'), label = document.createElement('span'), message = document.createElement('span');
       line.className = 'leader-row'; position.className = 'leader-rank'; position.textContent = amountMinutes > 0 ? index + 4 : '–';
-      member.className = 'leader-member'; name.className = 'leader-name'; name.textContent = row.name; member.append(avatarFor(row, rank), name);
+      member.className = 'leader-member'; name.className = 'leader-name'; name.textContent = row.name; member.append(avatarFor(row, rank), name); bindTierHover(member, row);
       badge.className = 'tier-badge ' + rank.key; badge.textContent = `${tierIcons[rank.key]} ${rank.name}`; amount.className = 'leader-amount'; amount.textContent = formatMinutes(amountMinutes);
       progress.className = 'leader-progress'; bar.className = 'track'; fill.style.width = rank.next ? Math.max(0, Math.min(100, 100 * (amountMinutes - rank.min) / (rank.next.min - rank.min))) + '%' : '100%'; bar.append(fill);
       label.textContent = rank.next ? `${rank.left} min to ${rank.next.name}` : 'Max tier'; progress.append(bar, label);
@@ -238,6 +272,7 @@
     });
   }
   function render(records) {
+    hideTierHover();
     currentRecords = records; reportRows = analyze.members(records); const quality = analyze.quality(records, settings.rules); reportFlags = quality.flags; const now = new Date(), activity = analyze.activity(records, now, settings); renderTargets(records, now, activity); el('week-heading').textContent = 'This week / ' + settings.personWeekMin;
     const totalSegments = Object.values(quality.members).reduce((sum, row) => sum + row.segments, 0);
     const totalClean = Object.values(quality.members).reduce((sum, row) => sum + row.clean, 0);
@@ -255,7 +290,7 @@
       const rank = analyze.tier(row.minutes);
       for (const [i, value] of [row.name, formatMinutes(row.minutes), (activity.members[String(row.userId)]?.last24 ? '+' + Math.round(activity.members[String(row.userId)].last24) + ' min' : '—'), Math.round(activity.members[String(row.userId)]?.week || 0) + ' min', row.tasks, row.segments].entries()) {
         const td = document.createElement('td');
-        if (i === 0) { const badge = document.createElement('span'); badge.className = 'tier-icon ' + rank.key; badge.title = rank.name; badge.setAttribute('aria-label', rank.name); badge.textContent = tierIcons[rank.key]; td.append(avatarFor(row, rank), document.createTextNode(value)); if (rank.key !== 'unranked') td.append(badge); } else td.textContent = value;
+        if (i === 0) { const badge = document.createElement('span'); badge.className = 'tier-icon ' + rank.key; badge.title = rank.name; badge.setAttribute('aria-label', rank.name); badge.textContent = tierIcons[rank.key]; td.append(avatarFor(row, rank), document.createTextNode(value)); if (rank.key !== 'unranked') td.append(badge); bindTierHover(td, row); } else td.textContent = value;
         if (i) td.className = 'num'; if (i === 2 && value !== '—') td.classList.add('today');
         if (i === 3) { const bar = document.createElement('span'), fill = document.createElement('i'); bar.className = 'track mini'; fill.style.width = (settings.personWeekMin ? Math.min(100, 100 * (activity.members[String(row.userId)]?.week || 0) / settings.personWeekMin) : 0) + '%'; bar.append(fill); td.append(bar); } tr.append(td);
       }
