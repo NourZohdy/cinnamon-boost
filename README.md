@@ -108,7 +108,7 @@ For development, load the repository folder itself with **Load unpacked**. In a 
 ### Releasing a new version
 
 1. Bump `version` in `manifest.json` and commit to `main`.
-2. Tag and push: `git tag v0.34.0 && git push origin main v0.34.0`.
+2. Tag and push: `git tag v0.34.1 && git push origin main v0.34.1`.
 3. The *Release* workflow checks that the tag matches the manifest, runs the tests, builds `cinnamon-boost.zip` and publishes the GitHub release. Teammates see the Update button within a few hours.
 
 ### Using it on another server

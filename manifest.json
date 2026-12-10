@@ -1,7 +1,7 @@
 {
     "manifest_version":  3,
     "name":  "Cinnamon Boost",
-    "version":  "0.34.0",
+    "version":  "0.34.1",
     "author":  "Nour Tammous",
     "homepage_url":  "https://github.com/NourZohdy/cinnamon-boost",
     "description":  "Faster, sound-first Label Studio for audio/video transcription: compact layout, segment list, preloading, local cache and shortcuts.",
