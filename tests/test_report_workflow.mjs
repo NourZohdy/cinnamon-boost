@@ -12,7 +12,7 @@ const saved = { savedAt: 1000, tasks: { 5: { updated_at: 'a', total_annotations:
 const data = { 'cinnamonBoost.report.team': [2], [key]: saved }; let lists = 0, details = 0, writes = 0;
 const client = { base: 'https://annotation.dlnlp.ai/cinnamon', whoami: async () => ({ id: 9 }), projects: async () => [{ id: 2, title: 'Project', task_number: 1 }], listTasks: async (_id, onPage, signal) => { lists++; const rows = [{ id: 5, project: 2, updated_at: 'a', total_annotations: 1, cancelled_annotations: 0 }]; if (signal.aborted) throw { kind: 'cancelled' }; onPage(rows); return rows; }, taskDetail: async (_id, _project, signal) => { details++; return new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject({ kind: 'cancelled' }), { once: true }); }); } };
 w.CinnamonBoost = { reportApi: { createApi: () => client }, reportAnalyze: analyze, reportCache: cache };
-w.chrome = { storage: { local: { get: async k => ({ [k]: data[k] }), set: async value => { writes++; Object.assign(data, value); } } } };
+w.chrome = { storage: { local: { get: async k => ({ [k]: data[k] }), set: async value => { if (!('cinnamonBoost.report.probe' in value)) writes++; Object.assign(data, value); } } } };
 w.eval(readFileSync('src/report/report.js', 'utf8'));
 const tick = async () => { await setImmediate(); await setImmediate(); };
 await tick(); const el = id => w.document.getElementById(id);

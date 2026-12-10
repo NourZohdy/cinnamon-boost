@@ -24,6 +24,14 @@
     const d = analyze.DEFAULT_SETTINGS, v = value || {};
     return { ...d, ...v, rules: { ...d.rules, ...v.rules }, week: { ...d.week, ...v.week }, dialectTargets: { ...v.dialectTargets } };
   }
+  // LIVE: after the extension is reloaded/updated, an open report tab loses chrome.* ("Extension context invalidated").
+  // Only a page reload reconnects it, so say that and offer the reload instead of a raw error.
+  function extensionGone(error) { const runtime = globalThis.chrome?.runtime; return (runtime && !runtime.id) || /context invalidated/i.test(error?.message || String(error || '')); }
+  function showExtensionGone() {
+    el('error-message').textContent = 'Cinnamon Boost was updated or reloaded. Reload this page to continue.';
+    el('retry').textContent = 'Reload page'; el('retry').onclick = () => location.reload();
+    el('error').hidden = false; el('progress').hidden = true;
+  }
   function showError(error) {
     const project = projects.find(p => String(p.id) === String(error.project));
     el('error-message').textContent = error.kind === 'login' ? 'Log in to Label Studio in this browser, then click Refresh.' : error.kind === 'denied' ? `Your account can't read all tasks of ${project?.title || error.project || 'this project'}.` : "Couldn't reach Label Studio. Try again.";
@@ -334,6 +342,9 @@
   }
   async function pull(deep = false) {
     if (busy) return;
+    // LIVE: Chrome can keep runtime.id after a reload, so probe storage before minutes of reading that could not be saved.
+    try { await chrome.storage.local.set({ 'cinnamonBoost.report.probe': Date.now() }); } catch (error) { if (extensionGone(error)) { showExtensionGone(); return; } }
+    if (extensionGone()) { showExtensionGone(); return; }
     if (!cacheKey) { await openSelection(); return; }
     setupMode = false; busy = true; controller = new AbortController(); const signal = controller.signal;
     const firstBuild = !saved;
@@ -368,8 +379,8 @@
         await chrome.storage.local.set({ [cacheKey]: fresh });
         saved = fresh; header();
       } catch (error) {
-        el('error-message').textContent = "Couldn't save the cache: " + (error?.message || String(error));
-        el('error').hidden = false;
+        if (extensionGone(error)) showExtensionGone();
+        else { el('error-message').textContent = "Couldn't save the cache: " + (error?.message || String(error)); el('error').hidden = false; }
       }
       renderSnapshot(fresh);
     } catch (error) {
