@@ -265,3 +265,8 @@ html.cbr { --bad: #b3261e; --badbg: #fbe9e7; }
 @keyframes cbr-hover-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes cbr-hover-shimmer { to { background-position: 0 0, 200% 0; } }
 @media (prefers-reduced-motion: reduce) { .cbr .tier-hover, .cbr .tier-hover.legendary { animation: none; } }
+
+/* Members table fits without a scrollbar at ~1200 px (user) */
+.cbr #members-card th, .cbr #members-card td, .cbr .members-table th, .cbr .members-table td { padding: 7px 5px; }
+.cbr .tier-hover { width: auto; max-width: min(280px, calc(100vw - 8px)); padding: 10px 13px; }
+.cbr .tier-hover .hover-line { margin: 0; }
