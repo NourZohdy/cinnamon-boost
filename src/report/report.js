@@ -200,6 +200,9 @@
     avatar.textContent = analyze.initials(row.name); avatar.setAttribute('aria-hidden', 'true'); return avatar;
   }
   const hoverCard = document.createElement('div'); hoverCard.id = 'tier-hover'; hoverCard.className = 'tier-hover'; hoverCard.setAttribute('role', 'tooltip'); hoverCard.hidden = true; document.body.append(hoverCard);
+  // User: the bar runs from the start of the member's level to the next level (Diamond 2 h 30 → 3 h = a 30 min bar).
+  function levelPercent(minutes, rank) { if (!rank.next) return 100; const from = rank.key === 'bronze' || rank.key === 'unranked' ? 0 : rank.min; return Math.max(0, Math.min(100, 100 * (minutes - from) / (rank.next.min - from))); }
+  function levelCaption(minutes, rank) { if (!rank.next) return 'Max tier'; const from = rank.key === 'bronze' || rank.key === 'unranked' ? 0 : rank.min; return `${formatMinutes(Math.max(0, minutes - from))} / ${(rank.next.min - from) % 60 ? formatMinutes(rank.next.min - from) : (rank.next.min - from) / 60 + ' h'} · ${rank.left} min to ${rank.next.name}`; }
   const lastHoverLines = new Map(); let hoverOwner = null;
   function hideTierHover() {
     if (hoverOwner) {
@@ -213,7 +216,7 @@
     hideTierHover(); hoverOwner = owner;
     const rank = analyze.tier(row.minutes), top = document.createElement('div'), identity = document.createElement('div'), name = document.createElement('strong'), badge = document.createElement('span'), minutes = document.createElement('div'), progress = document.createElement('div'), track = document.createElement('span'), fill = document.createElement('i'), caption = document.createElement('span'), line = document.createElement('div'), quest = document.createElement('div');
     hoverCard.className = 'tier-hover ' + rank.key; top.className = 'hover-top'; identity.className = 'hover-identity'; name.textContent = row.name; badge.className = 'tier-badge ' + rank.key; badge.textContent = `${tierIcons[rank.key]} ${rank.name}`; identity.append(name, badge); top.append(avatarFor(row, rank), identity);
-    minutes.className = 'hover-minutes'; minutes.textContent = formatMinutes(row.minutes); progress.className = 'hover-progress'; track.className = 'track'; fill.style.width = rank.next ? Math.max(0, Math.min(100, 100 * row.minutes / rank.next.min)) + '%' : '100%'; track.append(fill); caption.textContent = rank.next ? `${rank.left} min to ${rank.next.name}` : 'Max tier — you ARE the endgame'; progress.append(track, caption);
+    minutes.className = 'hover-minutes'; minutes.textContent = formatMinutes(row.minutes); progress.className = 'hover-progress'; track.className = 'track'; fill.style.width = levelPercent(row.minutes, rank) + '%'; track.append(fill); caption.textContent = rank.next ? levelCaption(row.minutes, rank) : 'Max tier — you ARE the endgame'; progress.append(track, caption);
     const id = String(row.userId), selected = analyze.hoverLine(rank, Math.random, lastHoverLines.get(id)); lastHoverLines.set(id, selected);
     line.className = 'hover-line'; line.textContent = selected; quest.className = 'hover-quest'; quest.textContent = analyze.tierQuest(rank); hoverCard.replaceChildren(line, progress); /* user: message + next-level bar only */ hoverCard.hidden = false;
     const described = (owner.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean); if (!described.includes(hoverCard.id)) described.push(hoverCard.id); owner.setAttribute('aria-describedby', described.join(' '));
@@ -265,8 +268,8 @@
       line.className = 'leader-row'; position.className = 'leader-rank'; position.textContent = amountMinutes > 0 ? index + 4 : '–';
       member.className = 'leader-member'; name.className = 'leader-name'; name.textContent = row.name; member.append(avatarFor(row, rank), name); bindTierHover(member, row);
       badge.className = 'tier-badge ' + rank.key; badge.textContent = `${tierIcons[rank.key]} ${rank.name}`; amount.className = 'leader-amount'; amount.textContent = formatMinutes(amountMinutes);
-      progress.className = 'leader-progress'; bar.className = 'track'; fill.style.width = rank.next ? Math.max(0, Math.min(100, 100 * amountMinutes / rank.next.min)) + '%' : '100%'; bar.append(fill);
-      label.textContent = rank.next ? `${rank.left} min to ${rank.next.name}` : 'Max tier'; progress.append(bar, label);
+      progress.className = 'leader-progress'; bar.className = 'track'; fill.style.width = levelPercent(amountMinutes, rank) + '%'; bar.append(fill);
+      label.textContent = levelCaption(amountMinutes, rank); progress.append(bar, label);
       message.className = 'leader-message'; message.textContent = analyze.tierMessage(rank.key, `${row.userId}:${activity.start.toISOString()}`, rank.left); message.title = message.textContent;
       line.append(position, member); if (amountMinutes > 0) line.append(badge); else { const spacer = document.createElement('span'); line.append(spacer); } line.append(amount, progress, message); board.append(line);
     });
