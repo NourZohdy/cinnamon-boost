@@ -669,11 +669,20 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
   --so-state-checking: #374151;
   --so-state-checking-bg: #f3f4f6;
 }
-.so-hold-row, .so-hold-row .lsf-table-row, .so-hold-row .lsf-table__cell {
+.so-hold-row:not(.so-marks-compact), .so-hold-row:not(.so-marks-compact) .lsf-table-row,
+.so-hold-row:not(.so-marks-compact) .lsf-table__cell {
   background: var(--so-held-row-bg, var(--so-state-hold-bg)) !important;
 }
 :root[data-color-scheme="dark"] .so-hold-row { --so-held-row-bg: var(--so-err-bg); }
-.so-multi-row .lsf-table-row { position: relative; }
+.so-multi-row .lsf-table-row, .so-marks-compact .lsf-table-row { position: relative; }
+/* Tint the sidebar row while keeping Label Studio's current-row background visible. */
+.so-marks-compact.so-hold-row .lsf-table-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--so-held-row-bg, var(--so-state-hold-bg)) 45%, transparent);
+  pointer-events: none;
+}
 .so-multi-row .lsf-table-row::after {
   content: "";
   position: absolute;
@@ -702,6 +711,12 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 }
 .so-hold-pill { background: var(--so-state-hold); color: var(--so-state-hold-bg); }
 .so-multi-pill { background: var(--so-state-review); color: var(--so-state-review-bg); pointer-events: auto; }
+.so-marks-compact .so-list-marks {
+  left: 4px;
+  bottom: 1px;
+  z-index: 2;
+}
+.so-marks-compact .so-list-marks > span { line-height: 1.2; }
 
 .so-find-host { display: inline-flex; align-items: center; }
 .so-find-fixed, .so-find-panel {

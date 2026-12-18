@@ -14,12 +14,27 @@
   const chipStates = ['all', 'available', 'done', 'hold', 'review'];
   const bubbleStates = ['done', 'review', 'hold', 'available'];
 
-  function listView({ pathname, search }) {
+  function dataView({ pathname, search }) {
     const project = pathname.match(/^\/cinnamon\/projects\/(\d+)\/data\/?$/)?.[1];
+    if (!project) return null;
     const params = new URLSearchParams(search);
-    if (!project || params.has('task')) return null;
     const tab = params.get('tab');
-    return { pathname, project, tab, key: `so-view-v2:${project}:${tab ?? ''}` };
+    return { pathname, project, tab, labeling: params.has('task'), key: `so-view-v2:${project}:${tab ?? ''}` };
+  }
+
+  function fiberTaskId(row) {
+    if (!row) return;
+    try {
+      const key = Object.getOwnPropertyNames(row).find(name => name.startsWith('__reactFiber$'));
+      if (!key) return;
+      let fiber = row[key];
+      for (let depth = 0; fiber && depth < 6; depth++, fiber = fiber.return) {
+        const props = fiber.memoizedProps;
+        for (const task of [props?.data, props?.row, props?.item]) {
+          if (task && typeof task === 'object' && Number.isInteger(task.id)) return String(task.id);
+        }
+      }
+    } catch (_) { /* The row may not have readable React internals. */ }
   }
 
   function parseSource(fileName) {
@@ -99,11 +114,13 @@
     return tasks;
   }
 
-  function reconcile(wrapper, cell, id, marks, held, task) {
+  function reconcile(wrapper, cell, id, marks, held, task, compact = false) {
     const review = task && taskState(task, held) === 'review';
-    wrapper.classList.toggle('so-hold-row', held);
-    wrapper.classList.toggle('so-multi-row', Boolean(review));
-    if (!held && !review) {
+    const marked = Boolean(cell && (held || review));
+    wrapper.classList.toggle('so-marks-compact', marked && compact);
+    wrapper.classList.toggle('so-hold-row', marked && held);
+    wrapper.classList.toggle('so-multi-row', marked && Boolean(review));
+    if (!marked) {
       marks?.remove();
       delete wrapper.dataset.soListMarks;
       return;
@@ -239,9 +256,10 @@
       return { pathname, project, tab, key, ...snapshot, cache: projectCache(project), controller: new window.AbortController() };
     }
 
-    function loadView(current) {
+    function loadView(current, labeling = false) {
       if (current.loading) return current.loading;
-      const total = window.DM?.taskStore?.total;
+      if (labeling && current.tasks) return current.tasks;
+      const total = labeling ? undefined : window.DM?.taskStore?.total;
       const mismatch = Number.isFinite(total) && total !== current.tasks?.size;
       if (current.tasks && (!mismatch || current.checkedTotal === total)) {
         if (!mismatch) current.checkedTotal = undefined;
@@ -799,7 +817,8 @@
 
     function openFinder() {
       sync();
-      if (!listView(window.location)) return;
+      const route = dataView(window.location);
+      if (!route || route.labeling) return;
       const panel = document.createElement('section');
       panel.className = 'so-find-panel';
       panel.id = 'so-find-panel';
@@ -901,7 +920,7 @@
     });
 
     function sync(finishedCache, finishedId) {
-      const route = listView(window.location);
+      const route = dataView(window.location);
       if (!route) {
         view?.controller.abort();
         view = null;
@@ -919,11 +938,16 @@
         view = makeView(route);
       }
       observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-      const toolbar = document.querySelector(toolbarSelector);
-      const target = toolbar ?? document.body;
-      host.classList.toggle('so-find-fixed', !toolbar);
-      if (host.parentElement !== target) target.append(host);
-      positionFinder();
+      if (route.labeling) {
+        closeFinder(false);
+        host.remove();
+      } else {
+        const toolbar = document.querySelector(toolbarSelector);
+        const target = toolbar ?? document.body;
+        host.classList.toggle('so-find-fixed', !toolbar);
+        if (host.parentElement !== target) target.append(host);
+        positionFinder();
+      }
 
       const now = Date.now();
       const limit = scan?.view.deep ? deepHoldLimit : holdLimit;
@@ -931,22 +955,29 @@
       for (const wrapper of wrappers) {
         const row = wrapper.querySelector('.lsf-table-row[data-testid="table-row"]');
         const marks = wrapper.querySelector('.so-list-marks');
-        let cell, id;
-        for (const candidate of row?.querySelectorAll('.lsf-table__cell') ?? []) {
-          const value = [...candidate.childNodes].filter(node => node !== marks).map(node => node.textContent).join('').trim();
-          if (!/^\d+$/.test(value)) continue;
-          cell = candidate;
-          id = value;
-          break;
+        let id = fiberTaskId(row);
+        let cell;
+        if (route.labeling) {
+          cell = row?.querySelector('.lsf-select-row + .lsf-table__cell');
+        } else {
+          const cells = row?.querySelectorAll('.lsf-table__cell') ?? [];
+          for (const candidate of cells) {
+            const value = [...candidate.childNodes].filter(node => node !== marks).map(node => node.textContent).join('').trim();
+            if (id === undefined ? !/^\d+$/.test(value) : value !== id) continue;
+            cell = candidate;
+            id ??= value;
+            break;
+          }
+          cell ??= row?.querySelector('.lsf-table__cell:not(.lsf-select-row)');
         }
         const status = id && view.cache.statuses.get(id);
-        reconcile(wrapper, cell, id, marks, status?.hold === true, view.tasks?.get(id));
+        reconcile(wrapper, cell, id, marks, status?.hold === true, view.tasks?.get(id), route.labeling);
         if (id && !status && (!view.deep || view.tasks) && !(view.cache.retries.get(id) > now)
           && inFlight.size < limit && !view.cache.requests.has(id)) {
           checkHold(view.cache, id);
         }
       }
-      if (wrappers.length || scan?.tasks) loadView(view);
+      if (wrappers.length || scan?.tasks) loadView(view, route.labeling);
       scanHolds(now, finishedCache === view.cache ? finishedId : undefined, limit);
     }
 

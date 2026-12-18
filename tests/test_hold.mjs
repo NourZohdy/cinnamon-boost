@@ -9,6 +9,8 @@ const viewKey = 'so-view-v2:19:33';
 const minute = 60_000;
 const source = readFileSync(new URL('../src/page/features/hold.js', import.meta.url), 'utf8');
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const tableRow = wrapper => wrapper.querySelector('[data-testid="table-row"]');
+const rowMarks = wrapper => [...wrapper.querySelectorAll('.so-list-marks > span')].map(pill => pill.textContent);
 const chip = (app, state) => app.query(`[data-so-filter="${state}"]`);
 const activeChip = app => app.query('.so-find-filters [aria-pressed="true"]').dataset.soFilter;
 const resultIds = app => [...app.document.querySelectorAll('#so-find-results strong')].map(id => Number(id.textContent));
@@ -101,12 +103,14 @@ function fixture({ path = list, toolbar = true, getTasks = () => [], storage = [
   } : window;
   window.CinnamonBoost.features.hold.start({ window: featureWindow, document, scheduler: { onPoll: (_, fn) => { poll = fn; } } });
 
-  function addRow(id) {
+  function addRow(id, sidebar = false) {
     const wrapper = document.createElement('div');
     wrapper.className = 'lsf-table__row-wrapper';
     wrapper.innerHTML = `<div class="lsf-table-row" data-testid="table-row">
-      <div class="lsf-table__cell"><input type="checkbox"></div><div class="lsf-table__cell">Audio</div>
-      <div class="lsf-table__cell"><span>${id}</span></div></div>`;
+      <div class="lsf-table__cell lsf-select-row"><input type="checkbox"></div>
+      ${sidebar ? `<div class="lsf-table__cell"><span>${id}</span></div>
+      <div class="lsf-table__cell">Click to load</div><div class="lsf-table__cell lsf-show-source"></div>`
+    : `<div class="lsf-table__cell">Audio</div><div class="lsf-table__cell"><span>${id}</span></div>`}</div>`;
     document.body.append(wrapper);
     return wrapper;
   }
@@ -161,6 +165,84 @@ for (const id of [106, 107, 250]) {
   Object.assign(tasks[id - 101], { annotators: [], total_annotations: 0 });
 }
 const getTasks = view => view === '33' ? tasks : [{ ...tasks[0], annotators: [1] }];
+
+const fiberKey = '__reactFiber$test';
+function attachFiber(wrapper, depth, memoizedProps) {
+  const taskFiber = { memoizedProps };
+  let fiber = taskFiber;
+  for (let i = 0; i < depth; i++) fiber = { return: fiber };
+  Object.defineProperty(tableRow(wrapper), fiberKey, { value: fiber, configurable: true });
+  return taskFiber;
+}
+
+const sidebar = fixture({ getTasks: () => tasks.slice(0, 2) });
+const listFallback = sidebar.addRow(101);
+Object.defineProperty(tableRow(listFallback), fiberKey, { get() { throw new Error('Unreadable fiber'); } });
+const listFiber = sidebar.addRow(109);
+attachFiber(listFiber, 2, { data: { id: 102 }, row: { id: 109 } });
+await flush();
+assert.deepEqual(sidebar.holds, [101, 102]);
+sidebar.finish(101, true);
+sidebar.finish(102, false);
+await flush();
+assert.deepEqual(rowMarks(listFallback), ['On hold', 'Review']);
+assert.deepEqual(rowMarks(listFiber), ['Review']);
+assert.equal(listFallback.classList.contains('so-marks-compact'), false);
+const sidebarTrigger = sidebar.query('.so-find-host button');
+sidebarTrigger.click();
+assert.ok(sidebar.query('[role="dialog"]'));
+listFallback.remove();
+listFiber.remove();
+
+const sidebarRow = sidebar.addRow(0, true);
+const recycledFiber = attachFiber(sidebarRow, 2, { data: { id: 101 } });
+const reviewRow = sidebar.addRow(0, true);
+attachFiber(reviewRow, 5, { data: { id: 102.5 }, item: { id: 102 } });
+const countOnly = sidebar.addRow(101, true);
+const tooDeep = sidebar.addRow(101, true);
+attachFiber(tooDeep, 6, { row: { id: 101 } });
+const currentTaskRow = sidebar.addRow(0, true);
+attachFiber(currentTaskRow, 0, { row: { id: 102 } });
+sidebar.window.DM = { taskStore: { total: 4 } };
+sidebar.route(list + '&task=101');
+await flush();
+assert.equal(sidebar.query('.so-find-host'), null);
+assert.equal(sidebar.query('[role="dialog"]'), null);
+assert.equal(sidebarTrigger.getAttribute('aria-expanded'), 'false');
+assert.deepEqual(sidebar.pages, [['33', 1]], 'the sidebar reuses the list snapshot');
+assert.deepEqual(sidebar.holds, [101, 102], 'the sidebar reuses hold results');
+assert.deepEqual(rowMarks(sidebarRow), ['On hold', 'Review']);
+assert.deepEqual(rowMarks(reviewRow), ['Review']);
+assert.deepEqual(rowMarks(currentTaskRow), ['Review']);
+assert.deepEqual(rowMarks(countOnly), [], 'annotation counts never act as task IDs');
+assert.deepEqual(rowMarks(tooDeep), [], 'the seventh fiber is outside the search limit');
+assert.equal(sidebarRow.querySelector('.so-list-marks').parentElement,
+  sidebarRow.querySelector('.lsf-select-row').nextElementSibling);
+assert.ok(sidebarRow.classList.contains('so-marks-compact'));
+assert.ok(sidebarRow.classList.contains('so-hold-row'));
+assert.ok(sidebarRow.classList.contains('so-multi-row'));
+
+recycledFiber.memoizedProps = { row: { id: 102 } };
+sidebar.route(list + '&task=102');
+assert.deepEqual(rowMarks(sidebarRow), ['Review']);
+assert.equal(sidebarRow.classList.contains('so-hold-row'), false);
+assert.equal(sidebarRow.querySelector('.so-multi-pill').title, '1 annotators - 5 annotations');
+recycledFiber.memoizedProps = { data: { id: 103 } };
+sidebar.poll();
+assert.deepEqual(rowMarks(sidebarRow), []);
+assert.deepEqual(sidebar.holds, [101, 102, 103]);
+sidebar.finish(103, true);
+await flush();
+assert.deepEqual(rowMarks(sidebarRow), ['On hold']);
+assert.equal(sidebarRow.classList.contains('so-multi-row'), false);
+delete tableRow(sidebarRow)[fiberKey];
+sidebar.poll();
+assert.deepEqual(rowMarks(sidebarRow), []);
+assert.equal(sidebarRow.classList.contains('so-marks-compact'), false);
+assert.deepEqual(sidebar.pages, [['33', 1]]);
+sidebar.route('/cinnamon/projects/19/settings');
+assert.equal(sidebar.query('.so-list-marks, .so-marks-compact, .so-hold-row, .so-multi-row'), null);
+await sidebar.close();
 
 const app = fixture({ path: list + '&task=101', getTasks });
 const recycled = app.addRow(101);
@@ -789,4 +871,4 @@ await refreshing.close();
 await changedView.close();
 await fresh.close();
 await app.close();
-console.log('Task states, state chips, source marks, persistent caches, both refresh modes, cooldown, task navigation, and batched hold writes passed');
+console.log('List and sidebar row marks, task states, state chips, source marks, persistent caches, both refresh modes, cooldown, task navigation, and batched hold writes passed');
