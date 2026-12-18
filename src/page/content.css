@@ -1,5 +1,5 @@
 /* All extension styles.
-   Order: 1 tokens, 2 components, 3 sound toolbar, 4 compact frame, 5 compact layout, 6 question cards, 7 segments panel, 8 task pager.
+   Order: 1 tokens, 2 components, 3 sound toolbar, 4 compact frame, 5 compact layout, 6 question cards, 7 segments panel, 8 task pager, 9 list marks and finder.
    No inline styles: the only runtime values (positions measured from LS) arrive as --so-geo-* custom properties
    in one generated rule (see setGeometry in content.js).
    `!important` appears only where LS sets the same property inline or with !important. */
@@ -655,3 +655,217 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 .so-pager-position.so-pager-warn { background: var(--so-warn); }
 .so-pager-position.so-pager-warn::after { border-top-color: var(--so-warn); }
 @media (max-width: 780px) { .so-pager-nav { padding-inline: 6px; } .so-pager-blocks { grid-auto-columns: minmax(0, 52px); } }
+
+/* ---------- 9. list marks and finder ---------- */
+.so-find-panel, .so-list-marks, .so-hold-row {
+  --so-state-done: #166534;
+  --so-state-done-bg: #dcfce7;
+  --so-state-review: #6b21a8;
+  --so-state-review-bg: #f3e8ff;
+  --so-state-hold: #991b1b;
+  --so-state-hold-bg: #fee2e2;
+  --so-state-available: #1e40af;
+  --so-state-available-bg: #dbeafe;
+  --so-state-checking: #374151;
+  --so-state-checking-bg: #f3f4f6;
+}
+.so-hold-row, .so-hold-row .lsf-table-row, .so-hold-row .lsf-table__cell {
+  background: var(--so-held-row-bg, var(--so-state-hold-bg)) !important;
+}
+:root[data-color-scheme="dark"] .so-hold-row { --so-held-row-bg: var(--so-err-bg); }
+.so-multi-row .lsf-table-row { position: relative; }
+.so-multi-row .lsf-table-row::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 3px solid var(--so-accent);
+  z-index: 1;
+  pointer-events: none;
+}
+/* Keep both pills under the ID without widening the ID column. */
+.lsf-table__cell:has(> .so-list-marks) { position: relative; overflow: visible; }
+.so-list-marks {
+  position: absolute;
+  left: 10px;
+  bottom: 2px;
+  display: flex;
+  gap: 4px;
+  z-index: 1;
+  pointer-events: none;
+}
+.so-hold-pill, .so-multi-pill {
+  padding: 0 6px;
+  border-radius: var(--so-r-chip);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.so-hold-pill { background: var(--so-state-hold); color: var(--so-state-hold-bg); }
+.so-multi-pill { background: var(--so-state-review); color: var(--so-state-review-bg); pointer-events: auto; }
+
+.so-find-host { display: inline-flex; align-items: center; }
+.so-find-fixed, .so-find-panel {
+  position: fixed;
+  top: var(--so-geo-top, 88px);
+  right: var(--so-geo-right, 16px);
+  z-index: 2147483000;
+}
+.so-find-panel {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: var(--so-gap);
+  width: min(460px, calc(100vw - 16px));
+  max-height: min(440px, calc(100dvh - var(--so-geo-top, 88px) - 8px));
+  box-sizing: border-box;
+  padding: 12px;
+  background: var(--so-surface);
+  color: var(--so-ink);
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-r-card);
+  box-shadow: var(--so-shadow-pop);
+  font-size: var(--so-fs-control);
+}
+.so-find-source, .so-find-filters, .so-find-status { display: flex; align-items: center; gap: var(--so-gap); }
+.so-find-filters { gap: 4px; padding: 3px; margin: -3px; flex-wrap: wrap; }
+.so-find-status { flex-wrap: wrap; }
+.so-find-status { justify-content: space-between; color: var(--so-muted); }
+.so-find-host button, .so-find-panel button {
+  min-height: var(--so-h-control);
+  padding: 2px 8px;
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-r-control);
+  background: var(--so-surface);
+  color: var(--so-ink);
+  cursor: pointer;
+  font: inherit;
+}
+.so-find-source { position: relative; }
+#so-find-source-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+#so-find-source-button::after { content: " ▾"; }
+.so-find-source-label { display: flex; align-items: center; gap: 4px; min-width: 0; }
+#so-find-source-button .so-find-source-name { overflow: hidden; text-overflow: ellipsis; }
+.so-find-source-marks { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.so-find-source-marks:empty { display: none; }
+.so-find-source-row .so-find-source-label { flex-wrap: wrap; }
+.so-find-panel [data-so-state="done"] { --so-state-ink: var(--so-state-done); --so-state-bg: var(--so-state-done-bg); }
+.so-find-panel [data-so-state="review"] { --so-state-ink: var(--so-state-review); --so-state-bg: var(--so-state-review-bg); }
+.so-find-panel [data-so-state="hold"] { --so-state-ink: var(--so-state-hold); --so-state-bg: var(--so-state-hold-bg); }
+.so-find-panel [data-so-state="available"] { --so-state-ink: var(--so-state-available); --so-state-bg: var(--so-state-available-bg); }
+.so-find-panel [data-so-state="checking"] { --so-state-ink: var(--so-state-checking); --so-state-bg: var(--so-state-checking-bg); }
+.so-find-source-marks > span, .so-find-task-state {
+  background: var(--so-state-bg);
+  color: var(--so-state-ink);
+  padding-inline: 5px;
+  border-radius: var(--so-r-chip);
+  font-size: var(--so-fs-small);
+  white-space: nowrap;
+}
+.so-find-bubble { font-variant-numeric: tabular-nums; }
+#so-find-source-tree {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  max-height: min(260px, max(64px, calc(100dvh - var(--so-geo-top, 88px) - 60px)));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--so-line);
+  border-radius: var(--so-r-control);
+  background: var(--so-surface);
+  box-shadow: var(--so-shadow-pop);
+}
+.so-find-source [role="group"] { padding-inline-start: 24px; }
+.so-find-source-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--so-h-control);
+  padding-inline: 6px;
+  border-radius: var(--so-r-control);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.so-find-source-row:hover, .so-find-source-chevron:hover { background: var(--so-subtle); }
+.so-find-source-chevron {
+  flex: none;
+  width: 24px;
+  margin-inline-start: -6px;
+  margin-inline-end: 4px;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-inline-end: 1px solid var(--so-line-soft);
+}
+.so-find-source [aria-selected="true"] > .so-find-source-row {
+  background: var(--so-accent-soft);
+  color: var(--so-accent-strong);
+}
+.so-find-source-row[data-so-source-mark="complete"] {
+  background: var(--so-state-done-bg);
+  color: var(--so-state-done);
+}
+.so-find-source [aria-selected="true"] > .so-find-source-row[data-so-source-mark="complete"] {
+  background: var(--so-state-done-bg);
+  color: var(--so-state-done);
+  box-shadow: inset 0 0 0 1px var(--so-state-done);
+}
+.so-find-source-row[data-so-source-mark="hold"] {
+  background: var(--so-state-hold-bg);
+  color: var(--so-state-hold);
+}
+.so-find-source [aria-selected="true"] > .so-find-source-row[data-so-source-mark="hold"] {
+  background: var(--so-state-hold-bg);
+  color: var(--so-state-hold);
+  box-shadow: inset 0 0 0 1px var(--so-state-hold);
+}
+.so-find-source [role="treeitem"]:focus-visible > .so-find-source-row {
+  outline: 2px solid var(--so-focus);
+  outline-offset: -2px;
+}
+.so-find-panel .so-find-source [role="treeitem"]:focus-visible { outline: none; }
+.so-find-host button:hover, .so-find-panel button:hover { background: var(--so-subtle); }
+.so-find-panel .so-find-refresh {
+  background: var(--so-accent-soft);
+  color: var(--so-accent-strong);
+  border-color: var(--so-accent-line);
+  font-weight: 600;
+}
+.so-find-panel .so-find-refresh:hover:not(:disabled) { border-color: var(--so-accent); }
+/* Keep Deep refresh visible during its 15-minute cooldown so its tooltip can show the countdown. */
+.so-find-panel .so-find-deep-refresh {
+  min-height: 22px;
+  font-size: var(--so-fs-small);
+  color: var(--so-muted);
+}
+.so-find-panel .so-find-status button:disabled { opacity: .65; cursor: default; }
+.so-find-filters button { flex: none; border-radius: var(--so-r-chip); white-space: nowrap; }
+.so-find-filters button[aria-pressed="true"] {
+  background: var(--so-accent-soft);
+  color: var(--so-accent-strong);
+  border-color: var(--so-accent-line);
+}
+.so-find-host :focus-visible, .so-find-panel :focus-visible { outline: 2px solid var(--so-focus); outline-offset: 1px; }
+#so-find-results { overflow: auto; }
+.so-find-panel ul { list-style: none; margin: 0; padding: 0; }
+.so-find-panel li + li { border-top: 1px solid var(--so-line-soft); }
+.so-find-panel a { display: flex; align-items: center; gap: .25em; padding: 6px 4px; color: var(--so-accent-strong); white-space: nowrap; }
+.so-find-panel a > :not(.so-find-name) { flex: none; }
+.so-find-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-find-task-state { margin-inline-start: auto; }
+.so-find-task-state::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--so-state-ink);
+  vertical-align: 1px;
+}

@@ -46,6 +46,7 @@ You can also update by hand: download the zip again and unzip it over the same f
 - **Sound tools**: smooth playback, *Speed mode* (wave plays without waiting for the picture), speed slider, loop.
 - **Waveform**: overview strip, gentle Ctrl + wheel zoom, drag the ruler to scrub, click a segment to replay it, segment length while dragging, *Add all* highlights as segments.
 - **Safer submit**: a second Submit on the same task updates your annotation instead of creating a duplicate.
+- **Find and hold marks**: in the task list, files on hold are tinted red with an *On hold* tag, and files that need review (more than one annotator or annotation) get a *Review* tag. *Find* in the list toolbar groups the view by source (category, then video) and filters it by *Available*, *Done*, *On hold* or *Review*; complete sources are green, fully held sources red, mixed sources show a count per state. Results are saved in the browser. *Refresh* quickly updates done, review and new files and keeps saved hold results; *Deep refresh* rechecks hold for every task (a few minutes, at most once every 15 minutes, to spare the server).
 - **Team report**: click *Team report* in the popup. One page for the whole team: minutes per micro-dialect against targets (3 h minimum, 6 h final), code switching and skipped speech, minutes per day, each member's work and segment quality (blank, too short or long, few words, missing labels, empty tasks), a weekly team target, an Olympic podium with levels (Bronze to Legendary), and a flags list whose task IDs open the task. *Refresh* reads only new or changed tasks; *Deep refresh* reads everything again. Your account must be able to see all tasks.
 - **Settings popup**: choose *Full* (recommended), *Loading fix only* (faster loading and smoother playback with the standard layout), or *Off*. You can also toggle features individually and rebind shortcuts.
 
@@ -108,7 +109,7 @@ For development, load the repository folder itself with **Load unpacked**. In a 
 ### Releasing a new version
 
 1. Bump `version` in `manifest.json` and commit to `main`.
-2. Tag and push: `git tag v0.34.1 && git push origin main v0.34.1`.
+2. Tag and push: `git tag v0.35.0 && git push origin main v0.35.0`.
 3. The *Release* workflow checks that the tag matches the manifest, runs the tests, builds `cinnamon-boost.zip` and publishes the GitHub release. Teammates see the Update button within a few hours.
 
 ### Using it on another server
