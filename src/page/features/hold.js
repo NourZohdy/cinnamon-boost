@@ -139,7 +139,7 @@
       badges.append(badge);
     }
     if (held) add('so-hold-pill', 'On hold');
-    if (review) add('so-multi-pill', 'Review', `${task.count} annotators - ${task.total_annotations ?? 0} annotations`);
+    if (review) add('so-multi-pill', 'Review', `${task.count} annotator${task.count === 1 ? '' : 's'} · ${task.total_annotations ?? 0} annotation${task.total_annotations === 1 ? '' : 's'}`);
     cell.append(badges);
   }
 
