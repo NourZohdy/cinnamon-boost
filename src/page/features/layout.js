@@ -126,7 +126,7 @@
           if (note.parentElement!==root) root.appendChild(note);
           if (note2.parentElement!==root) root.appendChild(note2);
           const trans=[...tags].find(([,tag])=>tag==='trans')?.[0];
-          const message=noteReason({selected:(window.Htx?.annotationStore?.selected?.regionStore?.selection?.size || 0) > 0,videoSkipped:!!skipall?.querySelector('input:checked'),segSkipped:!!([...tags].find(([,tag])=>tag==='skip')?.[0]?.querySelector('input:checked')),transVisible:!!trans && trans.getClientRects().length>0});
+          const message=noteReason({selected:(window.Htx?.annotationStore?.selected?.regionStore?.selection?.size || 0) > 0,videoSkipped:!!skipall?.querySelector('input:checked'),segSkipped:!!([...tags].find(([,tag])=>tag==='skip')?.[0]?.querySelector('input:checked')),transVisible:!!trans && trans.checkVisibility()});
           if (note.textContent!==message) note.textContent=message; note.hidden=!message;
           const side=sideNote(message); if (note2.textContent!==side) note2.textContent=side; note2.hidden=!side;
         } else { note.remove(); note2.remove(); for (const pair of infos.values()) { pair.button.remove(); pair.pop.remove(); } }
@@ -150,17 +150,29 @@
         lastFit = fit;
       }
     }
+    // Code-switching is the last card: in a low window its Save button would open below the visible part.
+    const showSave = e => {
+      if (e.target?.dataset?.testid !== 'htx-textbox-input' || !e.target.closest('.so-compact [data-so="code"]')) return;
+      const box = e.target.parentElement, root = box.closest('[data-so="root"]');
+      requestAnimationFrame(() => {
+        const hidden = box.getBoundingClientRect().bottom + 8 - root.getBoundingClientRect().bottom;
+        if (hidden > 0) root.scrollTop += hidden;
+      });
+    };
+    for (const event of ['focusin', 'input']) document.addEventListener(event, showSave);
     let lastFit = 0;
     let layoutFrame = 0;
-    new MutationObserver(records => {
+    const observer = new MutationObserver(records => {
       if (layoutFrame || records.every(({ target }) => ctx.gestures?.containsTooltipTarget(target))) return;
       layoutFrame = requestAnimationFrame(() => {
         layoutFrame = 0;
         ctx.gestures?.syncTooltip();
         syncLayout();
         place();
+        observer.takeRecords();   // our own changes: without this every pass is followed by a second one
       });
-    }).observe(document.body, { childList: true, subtree: true });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     ctx.scheduler.onTick(4, syncLayout);
     return { layout: () => layout, get value() { return layout; }, layoutOn, compact: () => document.body.classList.contains('so-compact'), changeTasks, syncLayout, appendShortcutHint };
   } };

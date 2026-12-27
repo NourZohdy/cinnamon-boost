@@ -235,6 +235,26 @@ sidebar.finish(103, true);
 await flush();
 assert.deepEqual(rowMarks(sidebarRow), ['On hold']);
 assert.equal(sidebarRow.classList.contains('so-multi-row'), false);
+
+// Changes in the editor or its wave tooltip do not rescan the list; a new list row still does.
+const editorPart = sidebar.document.createElement('div');
+editorPart.className = 'lsf-main-view__annotation';
+const waveTooltip = sidebar.document.createElement('span');
+waveTooltip.id = 'tooltip-x';
+sidebar.document.body.append(editorPart, waveTooltip);
+await flush();
+let rescans = 0;
+const listQuery = sidebar.document.querySelectorAll;
+sidebar.document.querySelectorAll = function (selector) { rescans++; return listQuery.call(this, selector); };
+waveTooltip.textContent = '00:01.00';
+waveTooltip.firstChild.data = '00:02.00';
+editorPart.append(sidebar.document.createElement('p'));
+await flush();
+assert.equal(rescans, 0);
+sidebar.addRow(101, true).remove();
+await flush();
+assert.equal(rescans, 1);
+delete sidebar.document.querySelectorAll;
 delete tableRow(sidebarRow)[fiberKey];
 sidebar.poll();
 assert.deepEqual(rowMarks(sidebarRow), []);

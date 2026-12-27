@@ -31,7 +31,7 @@
     const ctx = { window, document: window.document, mode, settings, scheduler: null, editing, currentTaskId,
       current: { taskId: undefined, ann: undefined, ws: undefined }, changed: { task: false, annotation: false, player: false },
       ui: { bar: null, playbackButton: 'button:is([aria-label="Play"], [aria-label="Pause"])' },
-      cache: null, preload: null, layout: null, sound: null, segments: null, pager: null, gestures: null, overview: null, keyboard: null };
+      cache: null, preload: null, layout: null, sound: null, segments: null, pager: null, gestures: null, overview: null, wave: null, keyboard: null };
     ctx.refreshCurrent = () => {
       const { ann, ws } = editing(), taskId = currentTaskId(), previous = ctx.current;
       ctx.changed = { task: taskId !== previous.taskId, annotation: ann !== previous.ann, player: ws !== previous.ws };

@@ -1,6 +1,8 @@
 (() => {
   const rowSelector = '.lsf-table__row-wrapper';
   const toolbarSelector = '.lsf-tab-panel';
+  // The editor and its wave tooltip never hold list rows, and the tooltip changes on every mouse move.
+  const editorSelector = '.lsf-main-view__annotation, body > span[id^="tooltip-"]';
   const holdLimit = 6;
   const deepHoldLimit = 3;
   const minute = 60_000;
@@ -163,7 +165,8 @@
 
     let view, scan;
     const observer = new window.MutationObserver(records => {
-      if (records.some(({ target }) => !host.contains(target) && !scan?.panel.contains(target))) sync();
+      if (records.some(({ target }) => !host.contains(target) && !scan?.panel.contains(target)
+        && !(target.closest ? target : target.parentElement)?.closest(editorSelector))) sync();
     });
 
     function readCache(key) {

@@ -95,7 +95,7 @@ For development, load the repository folder itself with **Load unpacked**. In a 
 | `src/background.js` | Service worker for update checks and isolated-world bridge that mirrors settings into the page |
 | `src/shared/settings.js`, `src/shared/update.js` | Settings model and shared update logic |
 | `src/page/content.js`, `src/page/content.css`, `src/page/helpers.js`, `src/page/runtime.js` | Main-world entry point, styles, helpers and runtime |
-| `src/page/features/*.js` | Cache, preload, toolbar, sound, layout, segments, pager, gestures, overview and keyboard |
+| `src/page/features/*.js` | Cache, preload, toolbar, sound, layout, segments, pager, gestures, overview, wave drawing and keyboard |
 | `src/popup/` | Settings popup HTML, JavaScript and CSS |
 | `docs/install.html`, `docs/images/screenshot.jpg` | Illustrated install guide and screenshot |
 | `icons/` | Extension and guide icons |

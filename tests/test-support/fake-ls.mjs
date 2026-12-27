@@ -33,6 +33,10 @@ export function fakeLS({ settings, layout = 'compact', cacheEntries = [], holdCa
   const rect = { x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 100, width: 400, height: 100, toJSON() {} };
   w.HTMLElement.prototype.getBoundingClientRect = () => rect;
   w.HTMLElement.prototype.getClientRects = () => [rect];
+  w.HTMLElement.prototype.checkVisibility = () => true;            // jsdom has no layout
+  const resizers = new Set();
+  w.ResizeObserver = class { constructor(fn) { this.fn = fn; } observe() { resizers.add(this.fn); } };
+  const resize = width => resizers.forEach(fn => fn([{ contentRect: { width } }]));
   const canvasCalls = [];
   w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (_, name) => (...args) => canvasCalls.push([name, ...args]), set: () => true });
   w.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
@@ -103,7 +107,7 @@ export function fakeLS({ settings, layout = 'compact', cacheEntries = [], holdCa
   }
   if (!mountedAtReady) advance(500);
   const flush = async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); };
-  return { w, d, dom, calls, regions, ann, audio, video, sm, ws, choices, advance, flush, releaseCache, cache, cacheNames, disk, objects, network, errors, canvasCalls, allowedNative, routes };
+  return { w, d, dom, resize, calls, regions, ann, audio, video, sm, ws, choices, advance, flush, releaseCache, cache, cacheNames, disk, objects, network, errors, canvasCalls, allowedNative, routes };
 }
 
 export function makePlayer(calls, container) {

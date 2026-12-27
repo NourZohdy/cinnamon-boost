@@ -23,6 +23,12 @@
     }
     // A mouse click must not move keyboard focus onto the bar (Tab still reaches it).
     bar.addEventListener('mousedown', e => e.preventDefault());
+    // LS closes the box of an edited text on any click, and saves it only if the box was left before. Our buttons do not take
+    // the focus, so leave the box here: on window, and added before LS mounts its boxes, this runs first.
+    window.addEventListener('click', e => {
+      const box = document.activeElement;
+      if (box?.dataset?.testid === 'htx-textbox-input' && e.target !== box && !e.target.dataset?.shortcut) box.blur();
+    }, true);
     const update = document.createElement('button');
     update.type = 'button';
     update.className = 'so-btn so-update';

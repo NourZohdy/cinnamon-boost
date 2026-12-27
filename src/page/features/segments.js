@@ -8,6 +8,8 @@
     segs.addEventListener('mousedown',e=>{ if (e.target.closest('button')) e.preventDefault(); });
     let segmentKey='', segmentAnnotation=null, pageButtons=[], confirmId=null, segRows=[], shownSelectedId=null;   // confirmId: segment asking 'Delete?'
     const segmentTexts=new Map();
+    const list=document.createElement('div'); list.className='so-segs-list';
+    let items=new Map();                                 // segment id -> its row; an unchanged row stays in the page
     // open segment i of the panel (LS's own page button when it matches, else selectArea) and play it;
     // opening never pauses (see keepPlaying)
     function openAndPlay(i) {
@@ -33,7 +35,7 @@
       const duration=editing().ws?.duration || 0;
       const key=JSON.stringify([confirmId,!!playAll,Math.round(duration),rows.map(({r,text,state})=>[r.id,r.start,r.end,!!r.selected,state,text])]);
       if (segs.parentElement!==root) root.appendChild(segs);
-      segs.hidden=!rows.length || !audio.getClientRects().length;
+      segs.hidden=!rows.length || !audio.checkVisibility();
       if (key===segmentKey) return;
       segmentKey=key;
       const head=document.createElement('div'); head.className='so-segs-head';
@@ -46,8 +48,10 @@
       all.disabled=!rows.length; if (playAll) all.setAttribute('aria-pressed','true');
       all.addEventListener('click',()=>{ if (playAll) stopPlayAll(); else startPlayAll(rows.map(({r})=>[r.start,r.end])); });
       head.appendChild(all);
-      const list=document.createElement('div'); list.className='so-segs-list';
+      const shown=items; items=new Map();
       rows.forEach(({r,text,state},i)=>{
+        const rowKey=JSON.stringify([i,r.start,r.end,!!r.selected,state,text,confirmId===r.id]), known=shown.get(r.id);
+        if (known?.r===r && known.rowKey===rowKey) { items.set(r.id,known); return; }
         const b=document.createElement('button'); b.type='button'; b.className='so-segs-row'; if (r.selected) b.setAttribute('aria-current','true'); b.addEventListener('click',()=>openAndPlay(i));
         const num=document.createElement('span'); num.className='so-segs-num'; num.textContent=String(i+1);
         const time=document.createElement('span'); time.className='so-segs-time'; time.textContent=`${shortTime(r.start)}–${shortTime(r.end)}`;
@@ -69,16 +73,18 @@
           del.addEventListener('click',()=>ask(r.id));
           item.append(b,del);
         }
-        list.appendChild(item);
+        items.set(r.id,{r,rowKey,item});
       });
+      const wanted=[...items.values()].map(({item})=>item), keep=new Set(wanted);
+      for (const old of [...list.children]) if (!keep.has(old)) old.remove();
+      wanted.forEach((item,i)=>{ if (list.children[i]!==item) list.insertBefore(item,list.children[i] || null); });
       // ponytail: plain sum of segment lengths (overlapping segments count twice)
       const total=rows.reduce((sum,{r})=>sum+Math.max(0,r.end-r.start),0);
       const foot=document.createElement('div'); foot.className='so-segs-foot';
       foot.textContent=duration ? `Annotated ${shortTime(total)} of ${shortTime(duration)} (${Math.round(total/duration*100)}%)` : `Annotated ${shortTime(total)}`;
       foot.title='Total length of all segments';
-      const scrolled=segs.querySelector('.so-segs-list')?.scrollTop || 0;
-      segs.replaceChildren(head,list,foot);
-      list.scrollTop=scrolled;
+      if (list.parentElement===segs) { list.previousElementSibling.replaceWith(head); list.nextElementSibling.replaceWith(foot); }
+      else segs.replaceChildren(head,list,foot);
       const open=rows.find(row=>row.r.selected)?.r.id ?? null;
       if (open!==shownSelectedId) {
         shownSelectedId=open;
@@ -97,10 +103,10 @@
           requestAnimationFrame(focusTrans);
         }
         const cur=list.querySelector('.so-segs-row[aria-current="true"]');
-        if (cur) {                                       // scroll the list only (scrollIntoView could move LS's panels)
+        if (cur) requestAnimationFrame(()=>{             // scroll the list only (scrollIntoView could move LS's panels)
           const r=cur.getBoundingClientRect(), lr=list.getBoundingClientRect();
           if (r.top<lr.top) list.scrollTop-=lr.top-r.top; else if (r.bottom>lr.bottom) list.scrollTop+=r.bottom-lr.bottom;
-        }
+        });
       }
     }
     // Play all: the segments one by one in time order, gaps skipped. Stops at the end, on Stop, or as soon as the

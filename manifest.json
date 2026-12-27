@@ -46,6 +46,7 @@
                                            "src/page/features/pager.js",
                                            "src/page/features/gestures.js",
                                            "src/page/features/overview.js",
+                                           "src/page/features/wave.js",
                                            "src/page/features/keyboard.js",
                                            "src/page/features/hold.js",
                                            "src/page/content.js"

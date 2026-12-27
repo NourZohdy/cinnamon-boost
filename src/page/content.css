@@ -506,7 +506,18 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 .so-compact.so-f-segmentkeys [data-so="root"] [data-testid="textarea-instruction"] { display: none; }
 .so-compact [data-so="trans"] button { height: auto; padding: 2px 8px; font-size: 11px; }
 
-/* code-switching: 'Code-switching? Yes No' line, Language line, phrase line (label, one-line input, Add) */
+/* editing a saved text: LS puts its Save tick on top of the text, where right-to-left text starts. Here it is under the box. */
+.so-compact [data-so="root"] [data-testid="htx-textbox-edit"] { flex-direction: column !important; justify-content: flex-start !important; align-items: stretch !important; gap: 4px; }
+.so-compact [data-so="root"] [data-testid="htx-textbox-save"] {
+  position: static !important; flex: none; align-self: flex-end; direction: ltr; width: auto; height: 26px !important; padding: 0 12px !important; gap: 6px;
+  font-size: 12px !important; font-weight: 600;
+}
+.so-compact [data-so="root"] [data-testid="htx-textbox-save"]::after { content: "Save"; }
+.so-compact [data-so="trans"] [data-testid="htx-textbox-input"] { min-height: 0; height: auto !important; padding: 8px 12px; line-height: 1.6; resize: none; }
+/* a card taller than the window: Save stays in view (flex-start is the right side in this right-to-left box) */
+.so-compact [data-so="trans"] [data-testid="htx-textbox-save"] { position: sticky !important; bottom: 4px; align-self: flex-start; background: var(--so-surface) !important; }
+
+/* code-switching: 'Code-switching? Yes No' line, Language line, phrase line (label, text box that grows to four lines, Add) */
 .so-compact [data-so="code"] { position: relative; }
 .so-compact [data-so="code"] h3 { display: inline-block !important; vertical-align: middle; margin: 0 10px 0 0 !important; }
 .so-compact [data-so="code"] .lsf-choices { display: inline-flex !important; vertical-align: middle; width: auto !important; flex: 0 1 auto !important; }
@@ -525,7 +536,13 @@ canvas.so-scrub-cursor { cursor: pointer !important; }
 .so-compact [data-so="code"] .ant-form-item-control-input-content > .flex { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
 .so-compact [data-so="code"] .ant-form-item-control-input-content > .flex > .flex:first-child,
 .so-compact [data-so="code"] .ant-form-item-control-input-content > .flex p { display: none !important; }
-.so-compact [data-so="code"] textarea { height: 28px !important; min-height: 28px !important; padding: 3px 8px !important; resize: none; font-size: 13px; unicode-bidi: plaintext; text-align: right; }
+.so-compact [data-so="code"] textarea {
+  field-sizing: content; height: auto !important; min-height: 28px !important; max-height: 96px !important; overflow: auto;
+  padding: 4px 10px !important; resize: none; font-size: 14px; line-height: 21px; unicode-bidi: plaintext; text-align: right;
+}
+/* Arabic with Latin words: read from the right also after it is saved */
+.so-compact [data-so="code"] [data-testid="htx-textbox-content"],
+.so-compact [data-so="code"] [data-testid="htx-textbox-content"] * { unicode-bidi: plaintext; text-align: right; }
 .so-compact [data-so="code"] .ant-form-item-control-input-content > textarea { flex: 1 1 auto !important; width: auto !important; min-width: 120px; }
 /* language = Other: its box sits at the right end of the Yes/No line (free space), not on a new line */
 .so-compact [data-so="code"] div:has(> .lsf-text-area input) { position: absolute; top: 4px; right: 12px; width: 260px; margin: 0 !important; }
