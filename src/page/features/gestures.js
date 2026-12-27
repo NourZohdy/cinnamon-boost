@@ -110,7 +110,11 @@
       const { ws } = editing();
       if (ws !== g.ws) return;
       requestAnimationFrame(syncAddAll);
-      if (g.dragged || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 4) { swallowClick = true; return; }
+      if (g.dragged || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 4) {
+        swallowClick = true;
+        if (ctx.settings.drawSegments) setTimeout(() => segmentDrawn(ws, g.snapshot), 50);   // LS finishes its highlight on mouseup, after this event
+        return;
+      }
       if (g.modifiers || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
       if (!g.area) {
         if (onWave(e.target)) releasePlaybackRange(ws);
@@ -163,6 +167,12 @@
         ann.selectArea(created);
       }, 50);
       return !!created;
+    }
+    // A highlight that this drag has just drawn. Moving or resizing something older makes nothing; a slip of the mouse stays a highlight.
+    function segmentDrawn(ws, before) {
+      if (editing().ws !== ws || waveDown) return;
+      const drawn = (ws.regions?.list || []).filter(r => r && !r.isRegion && !before.has(r) && r.end - r.start >= 0.3);
+      makeSegments(drawn, true);
     }
     // Double-click on a highlight: make it a segment and open it.
     window.addEventListener('dblclick', e => {

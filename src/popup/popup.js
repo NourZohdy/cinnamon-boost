@@ -10,26 +10,31 @@ const sections = [
   ['Sound & loading', [
     ['sound', 'Sound fixes & controls', 'Smooth playback, Speed mode, Speed and Loop.'],
     ['cache', 'Keep files on this computer', 'Opened tasks load instantly next time (up to 6 files).'],
+    ['moreVideos', 'Keep more files', 'Keep up to 12 files (about 1 GB), also those that another tool on the page downloads.'],
     ['preload', 'Download tasks ahead', 'Fetch the next tasks in the background.'],
   ]],
   ['Layout', [
     ['compact', 'Compact workspace', 'Video, wave and questions in one window, with the segments panel.'],
+    ['tallList', 'Taller segment list', 'The list runs down the whole right side; the question boxes get narrower.'],
     ['pager', 'Task pager', 'Task tiles at the bottom: status, length, download state.'],
   ]],
   ['Waveform', [
     ['preview', 'Overview & zoom', 'Whole-file strip under the wave, gentle Ctrl + wheel zoom, page turns.'],
     ['gestures', 'Scrubbing & highlights', 'Drag the ruler to scrub, click to replay, Clear, Add all, segment length tip.'],
+    ['drawSegments', 'Drawing makes a segment', 'Drag on an empty part of the wave and let go: the segment is made and opened at once. Ctrl+Z takes it back.'],
   ]],
   ['Keyboard', [
     ['segmentKeys', 'Segment keys', 'Enter saves transcription text. Ctrl alone focuses the text box. Hold Alt to seek while typing.'],
+    ['typingTab', 'Tab while typing', 'In the transcription or code-switching box, Tab saves the text, opens the next segment and plays it. Shift+Tab goes back.'],
     ['taskKeys', 'Task keys', 'Submit or update the annotation, or move between tasks.'],
     ['nextAfterSubmit', 'Open the next task after Submit', 'Also applies when you click Submit or Update in Label Studio.'],
   ]],
 ];
+const needs = { preload: 'cache', moreVideos: 'cache', pager: 'compact', typingTab: 'segmentKeys', tallList: 'compact', drawSegments: 'gestures' };
 const actions = {
   play: 'Play / pause', yes: 'Code-switching: Yes', no: 'Code-switching: No',
   seekBack: 'Back 1 s', seekForward: 'Forward 1 s',
-  nextSegment: 'Next segment', prevSegment: 'Previous segment',
+  nextSegment: 'Next segment', prevSegment: 'Previous segment', nextTodo: 'Next segment to do',
   prevTask: 'Previous task', submit: 'Submit / next task',
 };
 let settings = { ...DEFAULTS };
@@ -94,8 +99,8 @@ function renderPreload(blocked, describedBy) {
 }
 
 function renderRow([key, label, desc]) {
-  const blocked = (key === 'preload' && !settings.cache) || (key === 'pager' && !settings.compact);
-  const reason = key === 'preload' ? 'Needs “Keep files on this computer”.' : 'Needs “Compact workspace”.';
+  const need = needs[key], blocked = !!need && !settings[need];
+  const reason = blocked && `Needs “${sections.flatMap(section => section[1]).find(row => row[0] === need)[1]}”.`;
   const row = document.createElement('div');
   row.className = 'row' + (blocked ? ' blocked' : '');
   const description = `d-${key}`;

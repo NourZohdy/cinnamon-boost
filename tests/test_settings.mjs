@@ -17,21 +17,24 @@ assert.deepEqual(PRESETS, {
     segmentKeys: false, taskKeys: false, nextAfterSubmit: false, preload: 0,
   },
 });
-assert.deepEqual(DEFAULTS, { ...PRESETS.full, keys: DEFAULTS.keys });
+assert.deepEqual(DEFAULTS, { ...PRESETS.full, moreVideos: false, typingTab: false, tallList: false, drawSegments: false, keys: DEFAULTS.keys });
+assert.equal(normalizeSettings({ moreVideos: 1 }).moreVideos, false);
+assert.equal(applyPreset({ ...DEFAULTS, moreVideos: true }, 'loading').moreVideos, true, 'a mode does not change it');
+assert.equal(matchPreset({ ...DEFAULTS, moreVideos: true }), 'full');
 assert.deepEqual(normalizeSettings(null), DEFAULTS);
 assert.deepEqual(normalizeSettings({ sound: false, cache: 0, preload: 9, unknown: true }), { ...DEFAULTS, sound: false, preload: 3 });
 assert.equal(normalizeSettings({ preload: -1 }).preload, 0);
 assert.equal(normalizeSettings({ preload: 1.5 }).preload, 3);
 const { nextAfterSubmit, ...partialSettings } = PRESETS.off;
 assert.equal(nextAfterSubmit, false);
-assert.deepEqual(normalizeSettings(partialSettings), { ...PRESETS.off, nextAfterSubmit: true, keys: DEFAULTS.keys });
+assert.deepEqual(normalizeSettings(partialSettings), { ...DEFAULTS, ...PRESETS.off, nextAfterSubmit: true });
 for (const [name, settings] of Object.entries(PRESETS)) assert.equal(matchPreset(settings), name);
 assert.equal(matchPreset({ ...DEFAULTS, sound: false }), 'custom');
 for (const previous of [
   { ...PRESETS.loading, nextAfterSubmit: true },
   { ...PRESETS.off, compact: true, pager: true, preview: true, gestures: true, nextAfterSubmit: true },
 ]) {
-  const stored = { ...previous, keys: DEFAULTS.keys };
+  const stored = { ...DEFAULTS, ...previous };
   assert.deepEqual(normalizeSettings(stored), stored);
   assert.equal(matchPreset(stored), 'custom');
 }
@@ -46,7 +49,7 @@ assert.deepEqual(normalizeSettings({ keys: { submit: 'Digit0' } }).keys, { ...DE
 const customKeys = { ...DEFAULTS.keys, play: 'Shift+KeyP', submit: '' };
 for (const [id, preset] of Object.entries(PRESETS)) {
   const applied = applyPreset({ ...DEFAULTS, keys: customKeys }, id);
-  assert.deepEqual(applied, { ...preset, keys: customKeys });
+  assert.deepEqual(applied, { ...DEFAULTS, ...preset, keys: customKeys });
   assert.equal(matchPreset(applied), id);
 }
 console.log('settings tests passed');

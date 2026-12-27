@@ -25,7 +25,15 @@
         window.URL.revokeObjectURL(stored.blobUrl);
       }
       stored = { key, blobUrl };
+      stopWaiting(key);
     };
+    const MAX_FILES = ctx.settings.moreVideos ? 12 : CACHE_MAX_FILES;
+    // Keys of files that another tool on the page downloaded and whose task was not opened yet: these are evicted last.
+    // Only the newest ones, so that the open task and the next ones always have room too.
+    const WAITING = 'cinnamonBoost.waiting';
+    const readWaiting = () => { try { const keys = JSON.parse(window.localStorage.getItem(WAITING)); return Array.isArray(keys) ? keys : []; } catch (_) { return []; } };
+    const writeWaiting = keys => { try { window.localStorage.setItem(WAITING, JSON.stringify(keys)); } catch (_) {} };
+    const stopWaiting = key => { const keys = readWaiting(); if (keys.includes(key)) writeWaiting(keys.filter(k => k !== key)); };
     const diskCache = () => window.caches.open(CACHE_NAME);
     let cacheReady = false;
     const loadCache = (async () => {         // disk-backed blobs: cheap to keep open
@@ -40,15 +48,18 @@
       } catch (e) { console.warn('[Cinnamon Boost] cache unavailable', e); }
       cacheReady = true;
     })();
-    async function saveToCache(key, blob) {
+    const saveToCache = (key, blob) => store(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4' } }));
+    async function store(key, response) {
       if (cached.has(key)) return;
       try {
         const cache = await diskCache();
         const req = cacheRequestUrl(key, window.location.origin);
-        await cache.put(req, new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4' } }));
+        await cache.put(req, response);
         const res = await cache.match(req);
         if (res) rememberBlob(key, await res.blob());
-        for (const old of keysToEvict((await cache.keys()).map(r => r.url), CACHE_MAX_FILES)) {
+        const waiting = ctx.settings.moreVideos ? readWaiting().slice(-CACHE_MAX_FILES) : [];
+        const rank = url => { const k = new URL(url).searchParams.get('k'); return k === key ? 2 : waiting.includes(k) ? 1 : 0; };
+        for (const old of keysToEvict((await cache.keys()).map(r => r.url).sort((a, b) => rank(a) - rank(b)), MAX_FILES)) {
           await cache.delete(old);
           const oldKey = new URL(old).searchParams.get('k');
           if (cached.has(oldKey)) {
@@ -56,10 +67,26 @@
             cached.delete(oldKey);
             blobs.delete(oldKey);
           }
+          stopWaiting(oldKey);
         }
       } catch (e) { console.warn('[Cinnamon Boost] could not save to cache', e); }
     }
     const fetch = window.fetch;
+    // A tool on the page that reads a whole video (to save its sound, for example) has already paid for the
+    // download. Keep a copy, streamed to disk, so the task opens without downloading it again.
+    const keeping = new Set();
+    async function keepDownload(key, response) {
+      const type = response.headers.get('Content-Type');
+      if (response.status !== 200 || !response.body || !isMediaType(type) || cached.has(key) || keeping.has(key)) return;
+      keeping.add(key);
+      try {
+        writeWaiting([...readWaiting().filter(k => k !== key), key].slice(-CACHE_MAX_FILES));
+        await store(key, new Response(response.clone().body, { headers: { 'Content-Type': type || 'video/mp4' } }));
+      } finally {
+        keeping.delete(key);
+        if (!cached.has(key)) stopWaiting(key);
+      }
+    }
     function cachedResponse(blob, range) {
       let body = blob;
       const type = blob.type || 'video/mp4';
@@ -79,8 +106,12 @@
       const request = typeof window.Request === 'function' && input instanceof window.Request ? input : null;
       const method = options?.method ?? request?.method ?? 'GET';
       if (String(method).toUpperCase() !== 'GET' || request?.body != null || options?.body != null) return fetch.apply(this, args);
-      const blob = blobs.get(mediaKey(request?.url ?? input, window.location.href));
-      if (!blob) return fetch.apply(this, args);
+      const key = mediaKey(request?.url ?? input, window.location.href), blob = blobs.get(key);
+      if (!blob) {
+        const response = fetch.apply(this, args);
+        if (key && ctx.settings.moreVideos && !ctx.preload?.transferFor(key)) response.then(r => keepDownload(key, r)).catch(() => {});   // a preload saves its own file
+        return response;
+      }
       let header;
       try {
         header = options?.headers === undefined ? request?.headers.get('Range') : new Headers(options.headers).get('Range');

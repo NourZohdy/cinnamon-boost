@@ -32,6 +32,13 @@ for (const key of ['sound', 'cache', 'compact', 'pager', 'preview', 'gestures', 
   }
   f.dom.window.close();
 }
+for (const tallList of [false, true]) {
+  const f = fakeLS({ settings: { tallList } }); await f.flush();
+  assert.equal(f.d.body.classList.contains('so-tall-list'), tallList);
+  f.d.querySelector('.so-lbar [title="Layout"]').click();
+  assert.equal(f.d.body.classList.contains('so-tall-list'), false, 'not in the original layout');
+  f.dom.window.close();
+}
 const off = fakeLS({ settings: PRESETS.off });
 assert.equal(off.w.CinnamonBoost.ctx.mode, 'off');
 assert.equal(off.w.CinnamonBoost.ctx.cache, null);

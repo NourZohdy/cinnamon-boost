@@ -40,11 +40,11 @@ You can also update by hand: download the zip again and unzip it over the same f
 
 ### What it does
 
-- **Compact layout**: video, waveform and questions in one window, with a segment list (play, jump, delete, *Play all*).
+- **Compact layout**: video, waveform and questions in one window, with a segment list (play, jump, delete, *Next to do*, *Play all*).
 - **Task tiles** at the bottom: status, segments done, length and download state of the tasks around you; *Prev / Next*.
-- **Instant tasks**: opened videos are kept on your computer (up to 6), and the next tasks download in the background.
+- **Instant tasks**: opened videos are kept on your computer (up to 6, or 12 with *Keep more files*), and the next tasks download in the background.
 - **Sound tools**: smooth playback, *Speed mode* (wave plays without waiting for the picture), speed slider, loop.
-- **Waveform**: overview strip, gentle Ctrl + wheel zoom, drag the ruler to scrub, click a segment to replay it, segment length while dragging, *Add all* highlights as segments.
+- **Waveform**: overview strip, gentle Ctrl + wheel zoom, drag the ruler to scrub, click a segment to replay it, segment length while dragging, *Add all* highlights as segments, or switch on *Drawing makes a segment*.
 - **Safer submit**: a second Submit on the same task updates your annotation instead of creating a duplicate.
 - **Find and hold marks**: in the task list, files on hold are tinted red with an *On hold* tag, and files that need review (more than one annotator or annotation) get a *Review* tag, also in the task list on the left of the labeling screen. *Find* in the list toolbar groups the view by source (category, then video) and filters it by *Available*, *Done*, *On hold* or *Review*; complete sources are green, fully held sources red, mixed sources show a count per state. Results are saved in the browser. *Refresh* quickly updates done, review and new files and keeps saved hold results; *Deep refresh* rechecks hold for every task (a few minutes, at most once every 15 minutes, to spare the server).
 - **Team report**: click *Team report* in the popup. One page for the whole team: minutes per micro-dialect against targets (3 h minimum, 6 h final), code switching and skipped speech, minutes per day, each member's work and segment quality (blank, too short or long, few words, missing labels, empty tasks), a weekly team target, an Olympic podium with levels (Bronze to Legendary), and a flags list whose task IDs open the task. *Refresh* reads only new or changed tasks; *Deep refresh* reads everything again. Your account must be able to see all tasks.
@@ -57,6 +57,8 @@ You can also update by hand: download the zip again and unzip it over the same f
 | `Space` | Play / pause |
 | `9` / `0` | Jump back / forward 1 second (`Alt+9` / `Alt+0` while typing) |
 | `Tab` / `Shift+Tab` | Next / previous segment |
+| `Tab` / `Shift+Tab` while typing | Save the text, then open and play the next / previous segment (switch on *Tab while typing* in the settings) |
+| not set | Next segment to do (choose a key in the settings) |
 | `Y` / `N` | Code-switching: Yes / No (selected segment) |
 | `Ctrl` (alone) | Go to the transcription box |
 | `Enter` | Save the transcription text |

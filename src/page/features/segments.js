@@ -21,6 +21,12 @@
       if (ws.playing) ws.pause();
       ws.play(row.r.start,row.r.end);
     }
+    // the next segment marked '!', in time order; after the last one it starts again from the first
+    function openNextTodo() {
+      const n=segRows.length, from=segRows.findIndex(row=>row.r.selected);
+      for (let k=1;k<=n;k++) if (segRows[(from+k+n)%n].state==='todo') { openAndPlay((from+k+n)%n); return true; }
+      return false;
+    }
     function syncSegments(root, audio, pagesegs) {
       const ann=window.Htx?.annotationStore?.selected;
       if (ann!==segmentAnnotation) { segmentTexts.clear(); segmentAnnotation=ann; segmentKey=''; shownSelectedId=null; }
@@ -40,7 +46,9 @@
       const title=document.createElement('span'); title.textContent='SEGMENTS'; head.appendChild(title);
       const count=document.createElement('span'); count.className='so-segs-count';
       const done=rows.filter(row=>row.state==='done').length, skipped=rows.filter(row=>row.state==='skip').length, todo=rows.filter(row=>row.state==='todo').length;
-      count.textContent=`${done}/${rows.length} done`; count.title=`${done} done · ${skipped} skipped · ${todo} to do`; head.appendChild(count);
+      count.textContent=`${done}/${rows.length}`; count.title=`${done} done · ${skipped} skipped · ${todo} to do`; head.appendChild(count);
+      const next=document.createElement('button'); next.type='button'; next.className='so-segs-nav so-segs-todo';
+      next.textContent='Next to do'; next.title='Open the next segment marked ! and play it'; next.disabled=!todo; next.addEventListener('click',openNextTodo); head.appendChild(next);
       const all=document.createElement('button'); all.type='button'; all.className='so-segs-nav so-segs-playall';
       all.textContent=playAll ? '■ Stop' : '▶ Play all'; all.title=playAll ? 'Stop playing the segments' : 'Play only the segments, one after another (gaps skipped)';
       all.disabled=!rows.length; if (playAll) all.setAttribute('aria-pressed','true');
@@ -134,6 +142,6 @@
       if (!settling && (!ws.playing || t < start - 0.3)) stopPlayAll(false);
     }
     ctx.scheduler.onFrame(1, () => watchPlayAll(editing().ws));
-    return { sync: syncSegments, rows: () => segRows, annotation: () => segmentAnnotation, openAndPlay, stopPlayAll, playAllRange, watchPlayAll, invalidate: () => { segmentKey = ''; }, element: () => segs };
+    return { sync: syncSegments, rows: () => segRows, annotation: () => segmentAnnotation, openAndPlay, openNextTodo, stopPlayAll, playAllRange, watchPlayAll, invalidate: () => { segmentKey = ''; }, element: () => segs };
   } };
 })();

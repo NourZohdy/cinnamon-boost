@@ -1,6 +1,6 @@
 (() => {
   const { isHotkey, isEditingField, segmentShortcut, classifyHeader, cardOf, stepIndex } = window.CinnamonBoost.helpers;
-  const { keyGroup } = window.CinnamonBoost.settings;
+  const { keyGroup, eventBinding } = window.CinnamonBoost.settings;
   window.CinnamonBoost.features.keyboard = { start(ctx) {
     const { window, document, editing } = ctx;
     const playbackButton = ctx.ui.playbackButton;
@@ -128,7 +128,22 @@
     // Buttons and fields, and movement past the last segment, keep native key behavior.
     window.addEventListener('keydown', e => {
       if (!ctx.settings.segmentKeys || !ctx.segments || !document.body.classList.contains('so-compact')) return;
+      const typed = document.activeElement;
+      if (ctx.settings.typingTab && /^(Shift\+)?Tab$/.test(eventBinding(e) || '') && typed?.matches?.(':is([data-so="trans"], [data-so="code"]) :is(textarea, input:not([type="radio"], [type="checkbox"]))')) {
+        const rows = ctx.segments.rows(), selected = rows.findIndex(row => row.r.selected);
+        const to = selected < 0 ? -1 : stepIndex(rows.length, selected, e.shiftKey ? -1 : 1);
+        if (to < 0) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.repeat) return;
+        typed.blur();                                   // LS saves an edited text on blur, and a new one when the segment is left
+        ctx.segments.openAndPlay(to);
+        return;
+      }
       const shortcut = segmentShortcut(e, editingFieldHasFocus(e), ctx.settings.keys);
+      if (shortcut === 'nextTodo') {
+        if (e.repeat || ctx.segments.openNextTodo()) { e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
       if (shortcut !== 'nextSegment' && shortcut !== 'prevSegment') return;
       const el=document.activeElement;
       const segRows = ctx.segments.rows();

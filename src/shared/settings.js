@@ -1,9 +1,10 @@
 (() => {
   const keys = ['sound', 'cache', 'compact', 'pager', 'preview', 'gestures', 'segmentKeys', 'taskKeys', 'nextAfterSubmit'];
+  const extras = ['moreVideos', 'typingTab', 'tallList', 'drawSegments'];               // off unless someone turns it on; not part of any preset
   const KEY_DEFAULTS = Object.freeze({
     play: 'Space', yes: 'KeyY', no: 'KeyN', nextSegment: 'Tab', prevSegment: 'Shift+Tab',
     prevTask: 'ArrowLeft', submit: 'ArrowRight',
-    seekBack: 'Digit9', seekForward: 'Digit0',
+    seekBack: 'Digit9', seekForward: 'Digit0', nextTodo: '',
   });
   const keyGroup = action => action === 'prevTask' || action === 'submit' ? 'taskKeys' : 'segmentKeys';
   const preset = (enabled, preload) => Object.freeze({ ...Object.fromEntries(keys.map(key => [key, enabled.includes(key)])), preload });
@@ -12,7 +13,7 @@
     loading: preset(['sound', 'cache'], 3),
     off: preset([], 0),
   });
-  const DEFAULTS = Object.freeze({ ...PRESETS.full, keys: KEY_DEFAULTS });
+  const DEFAULTS = Object.freeze({ ...PRESETS.full, ...Object.fromEntries(extras.map(key => [key, false])), keys: KEY_DEFAULTS });
   function validBinding(binding) {
     if (binding === '') return true;
     if (typeof binding !== 'string') return false;
@@ -31,6 +32,7 @@
     const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     const result = {};
     for (const key of keys) result[key] = typeof input[key] === 'boolean' ? input[key] : DEFAULTS[key];
+    for (const key of extras) result[key] = input[key] === true;
     result.preload = Number.isInteger(input.preload) ? Math.max(0, Math.min(3, input.preload)) : DEFAULTS.preload;
     result.keys = {};
     const used = new Set();
@@ -43,13 +45,13 @@
     return result;
   }
   function applyPreset(settings, id) {
-    return normalizeSettings({ ...PRESETS[id], keys: settings.keys });
+    return normalizeSettings({ ...settings, ...PRESETS[id] });
   }
   function matchPreset(settings) {
     const normalized = normalizeSettings(settings);
     return Object.keys(PRESETS).find(id => Object.entries(PRESETS[id]).every(([key, value]) => normalized[key] === value)) || 'custom';
   }
-  const api = { DEFAULTS, PRESETS, normalizeSettings, matchPreset, applyPreset, keyGroup, validBinding, bindingLabel, eventBinding };
+  const api = { DEFAULTS, PRESETS, extras, normalizeSettings, matchPreset, applyPreset, keyGroup, validBinding, bindingLabel, eventBinding };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { window.CinnamonBoost = window.CinnamonBoost || {}; window.CinnamonBoost.settings = api; }
 })();

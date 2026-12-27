@@ -21,7 +21,7 @@
     let raw = null;
     try { raw = JSON.parse(storage?.getItem('cinnamonBoost.settings') || 'null'); } catch (_) {}
     const settings = ns.settings.normalizeSettings(raw);
-    const mode = Object.entries(settings).every(([k,v]) => k === 'preload' || k === 'keys' || !v) ? 'off' : (settings.compact ? 'full' : 'sound');
+    const mode = Object.entries(settings).every(([k,v]) => k === 'preload' || k === 'keys' || ns.settings.extras.includes(k) || !v) ? 'off' : (settings.compact ? 'full' : 'sound');
     const editing = () => {
       const ann = window.Htx?.annotationStore?.selected;
       const ws = ann && [...ann.names.values()].find(o => o?.type === 'audio')?._ws;

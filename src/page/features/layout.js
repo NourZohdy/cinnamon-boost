@@ -135,6 +135,7 @@
       for (const el of document.querySelectorAll('[data-so]')) if (!tags.has(el)) el.removeAttribute('data-so');
       for (const [el,tag] of tags) if (el.dataset.so!==tag) el.dataset.so=tag;
       document.body.classList.toggle('so-compact-preferred',layout==='compact');
+      document.body.classList.toggle('so-tall-list',compact && ctx.settings.tallList);
       document.body.classList.toggle('so-compact',compact); setAttr(layoutBtn,'aria-pressed',String(compact));
       const slot=compact && top && bottom ? fixedSlot(top.getBoundingClientRect(),window.innerWidth,8) : null;
       const width=slot ? bottom.getBoundingClientRect().width : 0;
